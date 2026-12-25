@@ -1,6 +1,6 @@
 // The publishable key is public by design; row level security protects the data.
-export const SUPABASE_URL: string = import.meta.env.VITE_SUPABASE_URL || 'https://lqyzikybjfrflhpxlnrw.supabase.co';
-export const SUPABASE_KEY: string = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_QY-fWEJAcYP7eVBw73rBig_qlPSxAHo';
+export const SUPABASE_URL: string = import.meta.env.VITE_SUPABASE_URL || 'https://ssozwidlntwyjydcwzkd.supabase.co';
+export const SUPABASE_KEY: string = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_u0wljTaU8lEgkIjR8hxSkA_I-WvOMpW';
 export const REPO = 'erixccc28575/PostPyro';
 /** Public address of the web version; used for shared links and password reset in the installed apps. */
 export const WEB_URL = 'https://erixccc28575.github.io/PostPyro/';

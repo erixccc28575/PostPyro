@@ -67,8 +67,8 @@ function Login({ onForgot, onRegister }: { onForgot: () => void; onRegister: () 
       const r = await sb.rpc('pp_login_email', { p_username: email, p_password: pw });
       if (r.error) throw r.error;
       if (r.data === 'rate_limited') return 'e_limit';
-      // Accounts from the previous PostPyro used <name>@postpyro-users.com.
-      email = r.data ?? `${email.toLowerCase()}@postpyro-users.com`;
+      if (!r.data) return 'e_login';
+      email = r.data;
     }
     const { error } = await sb.auth.signInWithPassword({ email, password: pw }); if (error) throw error;
   };
