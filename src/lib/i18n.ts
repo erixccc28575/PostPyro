@@ -217,6 +217,7 @@ const D = {
   deleteAccount: ['Vymazať účet', 'Smazat účet', 'Delete account', 'Usuń konto'],
   deleteAccountText: ['Natrvalo sa vymaže profil, príspevky, komentáre aj správy. Na potvrdenie napíšte svoje používateľské meno.', 'Trvale se smaže profil, příspěvky, komentáře i zprávy. Pro potvrzení napište své uživatelské jméno.', 'Your profile, posts, comments and messages will be permanently deleted. Type your username to confirm.', 'Profil, posty, komentarze i wiadomości zostaną trwale usunięte. Aby potwierdzić, wpisz swoją nazwę użytkownika.'],
   about: ['O aplikácii', 'O aplikaci', 'About', 'O aplikacji'],
+  history: ['História zmien', 'Historie změn', 'Update history', 'Historia zmian'],
   version: ['Verzia', 'Verze', 'Version', 'Wersja'],
   downloadApps: ['Aplikácie na stiahnutie', 'Aplikace ke stažení', 'Download the apps', 'Aplikacje do pobrania'],
   skip: ['Preskočiť', 'Přeskočit', 'Skip', 'Pomiń'],

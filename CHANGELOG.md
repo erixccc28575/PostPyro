@@ -1,5 +1,9 @@
 # Zmeny
 
+## 1.0.3
+
+- V Nastaveniach je história zmien.
+
 ## 1.0.2
 
 - Majiteľ môže dať kamarátom rolu Admin. Admin môže iba nahlasovať a jeho nahlásenie príde majiteľovi ako upozornenie.
