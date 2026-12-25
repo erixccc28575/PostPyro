@@ -11,7 +11,7 @@ Sociálna sieť na zdieľanie fotografií a videí z ohňostrojových predstaven
 
 Poradie je dôležité.
 
-1. **Databáza.** Aplikácia je napojená na projekt Supabase `ssozwidlntwyjydcwzkd`, v ktorom je databáza už pripravená. Iba ak by ste zakladali ďalší projekt, spustite v jeho *SQL Editore* raz celý súbor `supabase/migrations/001_postpyro.sql` a zmeňte adresu a verejný kľúč v `src/lib/config.ts`.
+1. **Databáza.** Aplikácia je napojená na projekt Supabase `ssozwidlntwyjydcwzkd`, v ktorom je databáza už pripravená. Iba ak by ste zakladali ďalší projekt, spustite v jeho *SQL Editore* postupne súbory `001_postpyro.sql` a `002_owner.sql` z priečinka `supabase/migrations/` a zmeňte adresu a verejný kľúč v `src/lib/config.ts`.
 2. **Adresy.** *Authentication → URL Configuration*: ako *Site URL* aj medzi *Redirect URLs* pridajte `https://erixccc28575.github.io/PostPyro/`.
 3. **E-maily.** Vstavané odosielanie Supabase je určené len na skúšanie a má veľmi nízky limit. Na potvrdenie registrácie a obnovu hesla nastavte vlastný SMTP server v nastaveniach e-mailov v *Authentication*.
 4. **Web.** V GitHube *Settings → Pages → Source* zvoľte **GitHub Actions**. Urobte to ešte pred zlúčením do `main`, inak sa web zobrazí prázdny.

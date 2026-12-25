@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles';
-import { errorKey, fail, loadMe, logout, me, mediaUrl, ok, sb, session, type Media, type Profile } from './lib/api';
+import { errorKey, fail, isAdmin, loadMe, logout, me, mediaUrl, ok, sb, session, type Media, type Profile } from './lib/api';
 import { LANGS, useT, type Key } from './lib/i18n';
 import { toast } from './lib/toast';
 import { Empty, Failed, Logo, Spinner, Tabs, Toasts } from './components/ui';
@@ -27,7 +27,7 @@ function UsersAdmin() {
   const [q, setQ] = useState(''), [l, setL] = useState<Profile[] | null>(null);
   const load = () => { let r = sb.from('pp_profiles').select('*').order('created_at', { ascending: false }).limit(50); const s = q.trim().toLowerCase().replace(/[^a-z0-9_.]/g, ''); if (s) r = r.ilike('username', `%${s.replace(/_/g, '\\_')}%`); ok(r).then(x => setL(x as Profile[]), fail); };
   useEffect(() => { const i = setTimeout(load, 250); return () => clearTimeout(i); }, [q]);
-  return <><input className="input" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Hľadať používateľské meno" aria-label="Hľadať používateľské meno" />{!l ? <Spinner /> : <div className="adm-list">{l.map(p => <article key={p.id}><div><strong>@{p.username}{p.role === 'admin' && ' (správca)'}{p.banned && ' (zablokovaný)'}</strong><small>{p.posts_count} príspevkov, {p.followers_count} sledovateľov</small></div>{p.id !== me.get()!.id && <button type="button" className={`btn small ${p.banned ? 'ghost' : 'danger'}`} onClick={() => { if (p.banned || confirm(`Zablokovať účet @${p.username}?`)) void run(sb.rpc('pp_admin_set_banned', { p_user: p.id, p_banned: !p.banned }), load); }}>{p.banned ? 'Odblokovať' : 'Zablokovať'}</button>}</article>)}</div>}</>;
+  return <><input className="input" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Hľadať používateľské meno" aria-label="Hľadať používateľské meno" />{!l ? <Spinner /> : <div className="adm-list">{l.map(p => <article key={p.id}><div><strong>@{p.username}{p.role === 'owner' ? ' (majiteľ)' : p.role === 'admin' && ' (správca)'}{p.banned && ' (zablokovaný)'}</strong><small>{p.posts_count} príspevkov, {p.followers_count} sledovateľov</small></div>{p.id !== me.get()!.id && p.role !== 'owner' && <button type="button" className={`btn small ${p.banned ? 'ghost' : 'danger'}`} onClick={() => { if (p.banned || confirm(`Zablokovať účet @${p.username}?`)) void run(sb.rpc('pp_admin_set_banned', { p_user: p.id, p_banned: !p.banned }), load); }}>{p.banned ? 'Odblokovať' : 'Zablokovať'}</button>}</article>)}</div>}</>;
 }
 function Words() {
   const { d, err, load } = useLoad(() => ok(sb.from('pp_banned_words').select('*').order('word')) as Promise<{ word: string; whole_word: boolean }[]>), [w, setW] = useState(''), [whole, setWhole] = useState(false);
@@ -47,7 +47,7 @@ function Admin() {
   useEffect(() => { if (id) load(); }, [id]);
   if (s === undefined) return <Spinner />; if (!s) return <Auth />;
   if (err) return <Failed error={err} retry={load} />; if (my === undefined) return <Spinner />;
-  if (my?.role !== 'admin' || my.banned) return <div className="full"><Empty title="Na túto stránku nemáte oprávnenie."><button type="button" className="btn ghost" onClick={() => void logout()}>Odhlásiť sa</button></Empty></div>;
+  if (!my || !isAdmin(my) || my.banned) return <div className="full"><Empty title="Na túto stránku nemáte oprávnenie."><button type="button" className="btn ghost" onClick={() => void logout()}>Odhlásiť sa</button></Empty></div>;
   return <div className="adm scroll"><header><Logo size={24} /><strong>Správa</strong><span className="grow" /><button type="button" className="link" onClick={() => void logout()}>Odhlásiť sa</button></header><Tabs label="Správa" value={tab} onChange={setTab} items={[['reports', 'Nahlásenia'], ['users', 'Používatelia'], ['words', 'Zakázané slová'], ['rules', 'Pravidlá']]} />{tab === 'reports' ? <Reports /> : tab === 'users' ? <UsersAdmin /> : tab === 'words' ? <Words /> : <RulesAdmin />}</div>;
 }
 createRoot(document.getElementById('root')!).render(<><Admin /><Toasts /></>);

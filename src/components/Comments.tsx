@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Flag, Heart, Send, Trash2, X } from 'lucide-react';
-import { addComment, deleteComment, errorKey, fail, gone, likeComment, listComments, uid, type Comment, type Post } from '../lib/api';
+import { addComment, deleteComment, errorKey, fail, gone, isAdmin, likeComment, listComments, me, uid, type Comment, type Post } from '../lib/api';
 import { ago, useT, type Key } from '../lib/i18n';
 import { useSettings } from '../lib/settings';
 import { toast } from '../lib/toast';
 import { go } from '../lib/router';
-import { Avatar, Confirm, Failed, IconBtn, Spinner } from './ui';
+import { Avatar, Confirm, Failed, IconBtn, OwnerBadge, Spinner } from './ui';
 import { ReportSheet } from './PostParts';
 
 export function Comments({ post }: { post: Post }) {
@@ -41,11 +41,12 @@ export function Comments({ post }: { post: Post }) {
     <div className="cmt" key={c.id}>
       <button type="button" className="plain" aria-label={c.author.display_name} onClick={() => go('/user/' + c.author.username)}><Avatar p={c.author} size={c.parent_id ? 28 : 36} /></button>
       <div className="cmt-b">
-        <div className="cmt-h"><strong>{c.author.username}</strong><small>{ago(c.created_at, lang)}</small></div>
+        <div className="cmt-h"><strong>{c.author.username}<OwnerBadge id={c.author_id} /></strong><small>{ago(c.created_at, lang)}</small></div>
         <p>{c.body}</p>
         <div className="cmt-a">
           <button type="button" onClick={() => { setParent(c); input.current?.focus(); }}>{t('reply')}</button>
-          {c.author_id === uid() ? <button type="button" onClick={() => setDel(c)} aria-label={t('delete')}><Trash2 size={15} /></button> : <button type="button" onClick={() => setRep(c.id)} aria-label={t('report')}><Flag size={15} /></button>}
+          {(c.author_id === uid() || isAdmin(me.get())) && <button type="button" onClick={() => setDel(c)} aria-label={t('delete')}><Trash2 size={15} /></button>}
+          {c.author_id !== uid() && <button type="button" onClick={() => setRep(c.id)} aria-label={t('report')}><Flag size={15} /></button>}
         </div>
       </div>
       <button type="button" className={c.liked ? 'cmt-like on' : 'cmt-like'} aria-pressed={c.liked} aria-label={`${t('like')}, ${c.likes_count}`} onClick={() => void like(c)}><Heart size={18} />{c.likes_count > 0 && <small>{c.likes_count}</small>}</button>

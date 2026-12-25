@@ -3,6 +3,12 @@
 ## 1.0.1
 
 - PostPyro je dostupné aj pre Android.
+- Majiteľ má pri mene označenie Owner a priamo v aplikácii môže vymazať príspevok alebo zabanovať používateľa.
+- Ohňostroje sú aj na počítači, na úvodnej obrazovke aj vedľa videí. Dajú sa vypnúť v Nastaveniach.
+- Úvodná animácia trvá dlhšie a na počítači sa už nepreskočí, keď má Windows vypnuté efekty.
+- Pridať sa dajú aj videá MKV, M4V, TS a 3GP. Veľké video sa zmenší v zariadení. Zvukové súbory sa odmietnu.
+- Pri registrácii hneď vidno, či je používateľské meno voľné.
+- Aplikácia sa otvorí po anglicky, jazyk sa dá zmeniť.
 
 ## 1.0.0
 

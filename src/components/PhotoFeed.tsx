@@ -5,7 +5,7 @@ import { usePosts, type PostList } from '../lib/usePosts';
 import { compact, useT, type Key } from '../lib/i18n';
 import { useSettings } from '../lib/settings';
 import { go } from '../lib/router';
-import { Avatar, Empty, Sentinel } from './ui';
+import { Avatar, Empty, OwnerBadge, Sentinel } from './ui';
 
 export function Tile({ p, natural }: { p: Post; natural?: boolean }) {
   const { lang } = useSettings(), t = useT(), m = p.media[0], [ok, setOk] = useState(false);
@@ -13,7 +13,7 @@ export function Tile({ p, natural }: { p: Post; natural?: boolean }) {
     <button type="button" className="tile" style={natural ? { aspectRatio: String(Math.max(0.56, Math.min(1.6, m.w / m.h))) } : undefined} onClick={() => go('/post/' + p.id)} aria-label={`${t(p.kind === 'video' ? 'videos' : 'photos')}, ${p.username}${p.caption ? ': ' + p.caption : ''}`}>
       <img className={ok ? 'ok' : ''} ref={el => { if (el?.complete && el.naturalWidth) setOk(true); }} onLoad={() => setOk(true)} src={mediaUrl(p.kind === 'video' ? m.poster ?? '' : m.path)} alt="" loading="lazy" decoding="async" />
       {(p.media.length > 1 || p.kind === 'video') && <span className="tile-k">{p.kind === 'video' ? <Play size={16} /> : <Images size={16} />}</span>}
-      {natural && <span className="tile-by"><Avatar p={p} size={22} /><span>{p.username}</span>{p.likes_count > 0 && <em><Heart size={14} />{compact(p.likes_count, lang)}</em>}</span>}
+      {natural && <span className="tile-by"><Avatar p={p} size={22} /><span>{p.username}<OwnerBadge id={p.author_id} /></span>{p.likes_count > 0 && <em><Heart size={14} />{compact(p.likes_count, lang)}</em>}</span>}
     </button>
   );
 }

@@ -22,7 +22,7 @@ export interface Post {
 }
 export interface Profile {
   id: string; username: string; display_name: string; bio: string; avatar_path: string | null;
-  messages_from: 'everyone' | 'following' | 'nobody'; role: 'user' | 'admin'; banned: boolean;
+  messages_from: 'everyone' | 'following' | 'nobody'; role: 'user' | 'admin' | 'owner'; banned: boolean;
   followers_count: number; following_count: number; posts_count: number; likes_count: number;
 }
 export type Person = Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_path'>;
@@ -60,6 +60,15 @@ sb.auth.onAuthStateChange((ev, s) => {
   session.set(s);
 });
 export const uid = () => session.get()!.user.id;
+
+/** Shown as a badge beside the name; the database allows only one owner. */
+export const owner = createStore<string | null>(null);
+export async function loadOwner() {
+  const { data } = await sb.from('pp_profiles').select('id').eq('role', 'owner').maybeSingle();
+  owner.set((data?.id as string | undefined) ?? null);
+}
+/** Only decides what to show. The database checks every action again. */
+export const isAdmin = (p: Profile | null | undefined) => p?.role === 'admin' || p?.role === 'owner';
 
 export async function loadMe() {
   const { data, error } = await sb.from('pp_profiles').select('*').eq('id', uid()).maybeSingle();
@@ -166,6 +175,10 @@ export async function blockUser(id: string) {
 export async function unblockUser(id: string) {
   await ok(sb.from('pp_blocks').delete().eq('blocked_id', id).eq('blocker_id', uid()));
   gone.set(g => { const users = new Set(g.users); users.delete(id); return { ...g, users }; });
+}
+export async function setBanned(id: string, on: boolean) {
+  await ok(sb.rpc('pp_admin_set_banned', { p_user: id, p_banned: on }));
+  gone.set(g => { const users = new Set(g.users); if (on) users.add(id); else users.delete(id); return { ...g, users }; });
 }
 export async function report(target_type: ReportTarget, target_id: string, reason: string) {
   const { error } = await sb.from('pp_reports').insert({ target_type, target_id, reason });
@@ -279,7 +292,7 @@ export async function loadBadges() {
 }
 export function startLive() {
   const bump = () => { live.set(n => n + 1); void loadBadges(); };
-  void loadBadges();
+  void loadBadges(); void loadOwner();
   const ch = sb.channel('me-' + uid())
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pp_messages', filter: `recipient_id=eq.${uid()}` }, bump)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pp_notifications', filter: `user_id=eq.${uid()}` }, bump)

@@ -4,7 +4,7 @@ import { errorKey, getPost, gone, posts } from '../lib/api';
 import { ago, useT, type Key } from '../lib/i18n';
 import { useSettings } from '../lib/settings';
 import { back, go } from '../lib/router';
-import { Avatar, Empty, Failed, FollowBtn, IconBtn, Spinner } from '../components/ui';
+import { Avatar, Empty, Failed, FollowBtn, IconBtn, OwnerBadge, Spinner } from '../components/ui';
 import { Actions, Caption, Carousel } from '../components/PostParts';
 import { Comments } from '../components/Comments';
 import { Player } from '../components/VideoFeed';
@@ -21,7 +21,7 @@ export function PostPage({ id }: { id: string }) {
         <div className="pp">
           <div className="pp-media" style={{ '--ar': post.media[0].w / post.media[0].h } as React.CSSProperties}>{post.kind === 'video' ? <Player post={post} state="active" /> : <Carousel post={post} />}</div>
           <div className="pp-side">
-            <div className="pp-author"><button type="button" className="plain" onClick={() => go('/user/' + post.username)}><Avatar p={post} size={42} /><span><strong>{post.display_name}</strong><small>@{post.username} · {ago(post.created_at, lang)}</small></span></button><FollowBtn id={post.author_id} small /></div>
+            <div className="pp-author"><button type="button" className="plain" onClick={() => go('/user/' + post.username)}><Avatar p={post} size={42} /><span><strong>{post.display_name}<OwnerBadge id={post.author_id} /></strong><small>@{post.username} · {ago(post.created_at, lang)}</small></span></button><FollowBtn id={post.author_id} small /></div>
             {post.caption && <p className="pp-cap"><Caption text={post.caption} /></p>}
             <button type="button" className="chip" onClick={() => go('/search/category/' + post.category)}>{t(`c_${post.category}` as Key)}</button>
             <Actions post={post} onComment={() => document.querySelector<HTMLInputElement>('.pp .composer input')?.focus()} />
