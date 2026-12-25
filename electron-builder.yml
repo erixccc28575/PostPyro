@@ -1,0 +1,12 @@
+appId: com.postpyro.app
+productName: PostPyro
+directories: { output: release, buildResources: build-res }
+files: [dist/**, electron/**, package.json]
+win: { target: [{ target: nsis, arch: [x64] }], icon: public/icon-512.png }
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  artifactName: PostPyro-Setup.exe
+publish: { provider: github, owner: erixccc28575, repo: PostPyro }
