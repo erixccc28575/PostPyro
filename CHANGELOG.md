@@ -2,6 +2,8 @@
 
 ## 1.0.4
 
+- Oprava: video sa dá pridať aj z iPhonu. Dlhé videá, aj 5-minútové, sa zmenšia v telefóne.
+- Pri nahrávaní vidno skutočný priebeh a po výpadku siete sa nahrávanie zopakuje.
 - Správa je chránená kódom, ktorý pozná iba majiteľ.
 
 ## 1.0.3
