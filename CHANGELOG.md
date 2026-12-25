@@ -1,5 +1,9 @@
 # Zmeny
 
+## 1.0.1
+
+- PostPyro je dostupné aj pre Android.
+
 ## 1.0.0
 
 - Úplne nové PostPyro: samostatné feedy Videá a Fotky, každý s kartami Pre vás a Sledované.

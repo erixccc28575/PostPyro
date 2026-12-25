@@ -1,9 +1,11 @@
 {
   "name": "postpyro",
   "productName": "PostPyro",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "description": "Social network for firework show photos and videos",
   "author": "PostPyro",
   "type": "module",
