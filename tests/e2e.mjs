@@ -22,7 +22,7 @@ async function phone() {
   const p = await open({ ...devices['Pixel 7'] }, 'pyrofan');
   await step('video plays by itself, only one', async () => { await p.waitForTimeout(700); return (await playing(p)) === 1 || playing(p); });
   await shot(p, 'm-video');
-  await step('swipe up = exactly one video', async () => { await swipe(p, 560, 250); const i = await idx(p); return i === 1 || i; });
+  await step('swipe up = exactly one video', async () => { await swipe(p, 660, 180); const i = await idx(p); return i === 1 || i; });
   await step('fast hard swipe = still one', async () => { await swipe(p, 700, 120, 30); const i = await idx(p); return i === 2 || i; });
   await step('swipe down = previous', async () => { await swipe(p, 200, 720); const i = await idx(p); return i === 1 || i; });
   await step('after swiping one video plays', async () => { const n = await playing(p); return n === 1 || n; });
