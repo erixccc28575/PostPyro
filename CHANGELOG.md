@@ -1,5 +1,9 @@
 # Zmeny
 
+## 1.0.2
+
+- Majiteľ môže dať kamarátom rolu Admin. Admin môže iba nahlasovať a jeho nahlásenie príde majiteľovi ako upozornenie.
+
 ## 1.0.1
 
 - Majiteľ má pri mene označenie Owner a priamo v aplikácii môže vymazať príspevok alebo zabanovať používateľa.

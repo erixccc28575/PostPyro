@@ -29,7 +29,7 @@ export type Person = Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_
 export interface Comment { id: string; post_id: string; author_id: string; parent_id: string | null; body: string; likes_count: number; created_at: string; author: Person; liked: boolean }
 export interface Message { id: string; sender_id: string; recipient_id: string; body: string; post_id: string | null; has_post: boolean; created_at: string }
 export interface Conversation { other_id: string; username: string; display_name: string; avatar_path: string | null; body: string; has_post: boolean; mine: boolean; created_at: string; unread: number }
-export interface Notice { id: string; type: 'follow' | 'like' | 'comment' | 'reply' | 'message'; post_id: string | null; read_at: string | null; created_at: string; actor: Person }
+export interface Notice { id: string; type: 'follow' | 'like' | 'comment' | 'reply' | 'message' | 'report'; post_id: string | null; read_at: string | null; created_at: string; actor: Person }
 export type ReportTarget = 'post' | 'comment' | 'user' | 'message';
 
 /** Unwraps a Supabase answer, turning its error value into an exception. */
@@ -61,14 +61,14 @@ sb.auth.onAuthStateChange((ev, s) => {
 });
 export const uid = () => session.get()!.user.id;
 
-/** Shown as a badge beside the name; the database allows only one owner. */
-export const owner = createStore<string | null>(null);
-export async function loadOwner() {
-  const { data } = await sb.from('pp_profiles').select('id').eq('role', 'owner').maybeSingle();
-  owner.set((data?.id as string | undefined) ?? null);
+/** Owner and administrators, shown as a badge beside the name. */
+export const staff = createStore<Record<string, 'owner' | 'admin'>>({});
+export async function loadStaff() {
+  const { data } = await sb.from('pp_profiles').select('id,role').in('role', ['owner', 'admin']);
+  if (data) staff.set(Object.fromEntries(data.map(p => [p.id as string, p.role as 'owner' | 'admin'])));
 }
 /** Only decides what to show. The database checks every action again. */
-export const isAdmin = (p: Profile | null | undefined) => p?.role === 'admin' || p?.role === 'owner';
+export const isOwner = (p: Profile | null | undefined) => p?.role === 'owner';
 
 export async function loadMe() {
   const { data, error } = await sb.from('pp_profiles').select('*').eq('id', uid()).maybeSingle();
@@ -292,7 +292,7 @@ export async function loadBadges() {
 }
 export function startLive() {
   const bump = () => { live.set(n => n + 1); void loadBadges(); };
-  void loadBadges(); void loadOwner();
+  void loadBadges(); void loadStaff();
   const ch = sb.channel('me-' + uid())
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pp_messages', filter: `recipient_id=eq.${uid()}` }, bump)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pp_notifications', filter: `user_id=eq.${uid()}` }, bump)

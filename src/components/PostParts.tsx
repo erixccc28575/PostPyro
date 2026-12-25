@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Ban, Bookmark, ChevronLeft, ChevronRight, Ellipsis, EyeOff, Flag, Heart, Link, MessageCircle, Send, Share2, ShieldBan, Trash2 } from 'lucide-react';
-import { blockUser, deletePost, fail, hidePost, isAdmin, listPeople, me, mediaUrl, owner, report, sendMessage, setBanned, toggleFavorite, toggleLike, uid, type Person, type Post, type ReportTarget } from '../lib/api';
+import { blockUser, deletePost, fail, hidePost, isOwner, listPeople, me, mediaUrl, report, sendMessage, setBanned, toggleFavorite, toggleLike, uid, type Person, type Post, type ReportTarget } from '../lib/api';
 import { compact, useT, type Key } from '../lib/i18n';
 import { useSettings } from '../lib/settings';
 import { publicUrl } from '../lib/config';
@@ -49,7 +49,7 @@ export function ShareSheet({ post, onClose }: { post: Post; onClose: () => void 
 }
 
 export function MoreSheet({ post, onClose }: { post: Post; onClose: () => void }) {
-  const t = useT(), [step, setStep] = useState<'menu' | 'report' | 'block' | 'delete' | 'ban'>('menu'), mine = post.author_id === uid(), admin = isAdmin(me.get()), boss = owner.use() === post.author_id;
+  const t = useT(), [step, setStep] = useState<'menu' | 'report' | 'block' | 'delete' | 'ban'>('menu'), mine = post.author_id === uid(), admin = isOwner(me.get());
   const act = async (f: () => Promise<unknown>, msg: Key) => { try { await f(); toast(t(msg)); } catch (e) { fail(e); } };
   if (step === 'report') return <ReportSheet target="post" id={post.id} onClose={onClose} />;
   if (step === 'block') return <Confirm text={t('blockConfirm')} action={t('block')} onClose={onClose} onYes={() => void act(() => blockUser(post.author_id), 'blocked')} />;
@@ -64,7 +64,7 @@ export function MoreSheet({ post, onClose }: { post: Post; onClose: () => void }
           <button type="button" onClick={() => setStep('report')}><Flag size={20} />{t('report')}</button>
           <button type="button" className="red" onClick={() => setStep('block')}><Ban size={20} />{t('block')}</button>
           {admin && <button type="button" className="red" onClick={() => setStep('delete')}><Trash2 size={20} />{t('delete')}</button>}
-          {admin && !boss && <button type="button" className="red" onClick={() => setStep('ban')}><ShieldBan size={20} />{t('ban')}</button>}</>}
+          {admin && <button type="button" className="red" onClick={() => setStep('ban')}><ShieldBan size={20} />{t('ban')}</button>}</>}
       </div>
     </Sheet>
   );

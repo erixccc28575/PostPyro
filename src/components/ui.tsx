@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { X, type LucideIcon } from 'lucide-react';
-import { mediaUrl, follows, owner, toggleFollow, me, type Person } from '../lib/api';
+import { mediaUrl, follows, staff, toggleFollow, me, type Person } from '../lib/api';
 import { useT, type Key } from '../lib/i18n';
 import { toasts } from '../lib/toast';
 import { go } from '../lib/router';
@@ -28,9 +28,10 @@ export function Avatar({ p, size = 40 }: { p: Pick<Person, 'username' | 'avatar_
     : <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.42 }} aria-hidden="true">{p.username[0]?.toUpperCase()}</span>;
 }
 
-export function OwnerBadge({ id }: { id: string }) {
+export function RoleBadge({ id }: { id: string }) {
   const t = useT();
-  return owner.use() === id ? <span className="owner">{t('owner')}</span> : null;
+  const role = staff.use()[id];
+  return role ? <span className={`owner ${role}`}>{t(role)}</span> : null;
 }
 
 export function FollowBtn({ id, small }: { id: string; small?: boolean }) {
@@ -43,7 +44,7 @@ export function PersonRow({ p, children, onClick }: { p: Person; children?: Reac
   return (
     <div className="person">
       <button type="button" className="person-main" onClick={onClick ?? (() => go('/user/' + p.username))}>
-        <Avatar p={p} size={46} /><span><strong>{p.display_name}<OwnerBadge id={p.id} /></strong><small>@{p.username}</small></span>
+        <Avatar p={p} size={46} /><span><strong>{p.display_name}<RoleBadge id={p.id} /></strong><small>@{p.username}</small></span>
       </button>
       {children}
     </div>
