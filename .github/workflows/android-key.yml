@@ -1,0 +1,34 @@
+# Checks that a key made by scripts/android-key.ps1 on Windows really signs the Android app. The key made here is thrown away.
+name: Android key script
+on: { push: { paths: [scripts/android-key.ps1, .github/workflows/android-key.yml] } }
+permissions: { contents: read }
+jobs:
+  sign:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - name: Make a key twice; the second run must keep the first key
+        shell: powershell
+        run: |
+          $env:PP_KEY_DIR = "$env:RUNNER_TEMP\key"
+          $s = Get-Content -Raw -Encoding UTF8 scripts/android-key.ps1
+          Invoke-Expression $s
+          $a = (Get-FileHash "$env:PP_KEY_DIR\postpyro.pfx").Hash
+          Invoke-Expression $s
+          if ($a -ne (Get-FileHash "$env:PP_KEY_DIR\postpyro.pfx").Hash) { throw 'key was replaced' }
+          if (Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -eq 'CN=PostPyro') { throw 'certificate left in the store' }
+      - run: npm ci
+      - run: npm run android:sync
+      - name: Sign the app
+        shell: bash
+        run: |
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/key/postpyro.pfx" ANDROID_KEYSTORE_PASSWORD="$(cat "$RUNNER_TEMP/key/heslo.txt")"
+          echo "::add-mask::$ANDROID_KEYSTORE_PASSWORD"
+          export ANDROID_KEY_ALIAS="$(keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD | grep PrivateKeyEntry | cut -d, -f1)"
+          echo "alias: $ANDROID_KEY_ALIAS"; test -n "$ANDROID_KEY_ALIAS"
+          cd android && ./gradlew assembleRelease
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/apksigner.bat" verify --print-certs app/build/outputs/apk/release/app-release.apk

@@ -23,6 +23,12 @@ Poradie je dôležité.
 
 Bez kľúča sa zostaví iba skúšobné APK, ktoré sa nezverejní. Kľúč vytvorte raz a dobre zálohujte: bez neho sa nainštalovaná aplikácia nedá aktualizovať.
 
+Na Windowse otvorte PowerShell a spustite:
+
+    irm https://raw.githubusercontent.com/erixccc28575/PostPyro/main/scripts/android-key.ps1 | iex
+
+Skript vytvorí kľúč v priečinku *Dokumenty\PostPyro-kluc* a prevedie vás vložením do GitHubu. Na inom systéme:
+
     keytool -genkeypair -v -keystore postpyro.jks -alias postpyro -keyalg RSA -keysize 4096 -validity 10000
     base64 -w0 postpyro.jks
 
@@ -30,7 +36,7 @@ V GitHube *Settings → Secrets and variables → Actions* pridajte:
 
 | Názov | Hodnota |
 | --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | výstup druhého príkazu |
+| `ANDROID_KEYSTORE_BASE64` | kľúč prevedený na text (base64) |
 | `ANDROID_KEYSTORE_PASSWORD` | heslo kľúča |
 
 ## Nová verzia
