@@ -1,4 +1,5 @@
 -- The admin page needs a code besides the owner's account. Only a bcrypt hash is stored.
+-- The API refuses update and delete without WHERE, inside functions too.
 -- Forgotten code: run  delete from pp_admin_code;  in the SQL editor, the page then asks for a new one.
 begin;
 
@@ -42,14 +43,14 @@ begin
   if not found then return 'wrong'; end if;
   if c.locked_until > now() then return 'wait'; end if;
   if extensions.crypt(coalesce(p_code, ''), c.hash) = c.hash then
-    update public.pp_admin_code set fails = 0, locked_until = null;
+    update public.pp_admin_code set fails = 0, locked_until = null where one;
     delete from public.pp_admin_unlocks where until < now();
     insert into public.pp_admin_unlocks values (public.pp_session_id(), now() + interval '2 hours')
       on conflict (session_id) do update set until = excluded.until;
     return 'ok';
   end if;
   update public.pp_admin_code set fails = case when c.fails >= 4 then 0 else c.fails + 1 end,
-    locked_until = case when c.fails >= 4 then now() + interval '15 minutes' end;
+    locked_until = case when c.fails >= 4 then now() + interval '15 minutes' end where one;
   return case when c.fails >= 4 then 'wait' else 'wrong' end;
 end $$;
 
@@ -65,12 +66,12 @@ begin
   if not public.pp_is_admin() or public.pp_session_id() is null then raise exception 'forbidden'; end if;
   if coalesce(char_length(p_code), 0) < 6 or octet_length(p_code) > 72 then raise exception 'bad_code'; end if;
   if public.pp_admin_open() then
-    update public.pp_admin_code set hash = extensions.crypt(p_code, extensions.gen_salt('bf', 10)), fails = 0, locked_until = null;
+    update public.pp_admin_code set hash = extensions.crypt(p_code, extensions.gen_salt('bf', 10)), fails = 0, locked_until = null where one;
   else
     insert into public.pp_admin_code (hash) values (extensions.crypt(p_code, extensions.gen_salt('bf', 10))) on conflict do nothing;
     if not found then raise exception 'forbidden'; end if;
   end if;
-  delete from public.pp_admin_unlocks;
+  delete from public.pp_admin_unlocks where session_id is not null;
   insert into public.pp_admin_unlocks values (public.pp_session_id(), now() + interval '2 hours');
 end $$;
 
