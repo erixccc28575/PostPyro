@@ -41,7 +41,7 @@ V GitHube *Settings → Secrets and variables → Actions* pridajte:
 
 ## Nová verzia
 
-1. Do `CHANGELOG.md` pridajte časť `## 1.0.1` so zoznamom zmien.
+1. Do `CHANGELOG.md` pridajte časť `## 1.0.1` so zoznamom zmien a rovnakú verziu do `src/lib/history.ts` v štyroch jazykoch, zobrazuje sa v Nastaveniach.
 2. V `package.json` zvýšte `version`.
 3. Zmenu dostaňte do `main`. GitHub Actions zostaví balíky a zverejní ich v *Releases*; stránka `download.html` ich ukáže sama.
 

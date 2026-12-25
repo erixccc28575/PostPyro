@@ -6,6 +6,7 @@ import { setSetting, useSettings, type Settings } from '../lib/settings';
 import { muted } from '../components/VideoFeed';
 import { back } from '../lib/router';
 import { toast } from '../lib/toast';
+import { HISTORY } from '../lib/history';
 import { publicUrl } from '../lib/config';
 import { Failed, IconBtn, PersonRow, Sheet, Spinner, Tabs } from '../components/ui';
 import { RulesSheet } from '../components/Rules';
@@ -32,8 +33,12 @@ function Remove({ onClose }: { onClose: () => void }) {
   const t = useT(), [v, setV] = useState(''), [busy, setBusy] = useState(false), name = me.get()!.username;
   return <Sheet title={t('deleteAccount')} onClose={onClose}><form className="pad form" onSubmit={e => { e.preventDefault(); setBusy(true); deleteAccount().catch(x => { fail(x); setBusy(false); }); }}><p>{t('deleteAccountText')}</p><label className="field"><span>{t('username')} (@{name})</span><input value={v} onChange={e => setV(e.target.value)} autoCapitalize="none" autoComplete="off" /></label><button type="submit" className="btn danger big" disabled={busy || v.trim().toLowerCase() !== name}>{t('deleteAccount')}</button></form></Sheet>;
 }
+function History({ onClose }: { onClose: () => void }) {
+  const t = useT(), { lang } = useSettings(), i = LANGS.findIndex(l => l[0] === lang);
+  return <Sheet title={t('history')} onClose={onClose}><div className="rules history">{HISTORY.map(h => <section key={h.version}><h3>{t('version')} {h.version}<small>{new Date(h.date + 'T12:00').toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })}</small></h3><ul>{h.changes.map(c => <li key={c[2]}>{c[i]}</li>)}</ul></section>)}</div></Sheet>;
+}
 export function SettingsPage() {
-  const t = useT(), s = useSettings(), my = me.use()!, [open, setOpen] = useState<'blocked' | 'password' | 'delete' | 'rules' | null>(null), close = () => setOpen(null);
+  const t = useT(), s = useSettings(), my = me.use()!, [open, setOpen] = useState<'blocked' | 'password' | 'delete' | 'rules' | 'history' | null>(null), close = () => setOpen(null);
   const who = async (messages_from: Profile['messages_from']) => { me.set({ ...my, messages_from }); try { await ok(sb.from('pp_profiles').update({ messages_from }).eq('id', uid()).select('id')); } catch (e) { me.set(my); fail(e); } };
   return (
     <div className="page scroll narrow"><header className="pagebar"><IconBtn icon={ChevronLeft} label={t('back')} onClick={back} /><h1>{t('settings')}</h1></header>
@@ -42,8 +47,8 @@ export function SettingsPage() {
       <Section title={t('soundAnim')}><Toggle k="videoSound" label={t('videoSound')} /><Toggle k="introSound" label={t('effectSounds')} /><Toggle k="intro" label={t('introAnim')} /><Toggle k="fireworks" label={t('fireworks')} /><Toggle k="reduceMotion" label={t('reduceMotion')} /></Section>
       <Section title={t('privacy')}><label className="toggle"><span>{t('whoMessages')}</span><select value={my.messages_from} onChange={e => void who(e.target.value as Profile['messages_from'])}>{(['everyone', 'following', 'nobody'] as const).map(k => <option key={k} value={k}>{t(`w_${k}`)}</option>)}</select></label><Row label={t('blockedUsers')} onClick={() => setOpen('blocked')} /><Row label={t('rules')} onClick={() => setOpen('rules')} /></Section>
       <Section title={t('account')}><div className="toggle"><span>{t('email')}</span><small>{session.get()?.user.email}</small></div><Row label={t('changePassword')} onClick={() => setOpen('password')} /><Row label={t('logout')} onClick={() => void logout()} /><Row red label={t('deleteAccount')} onClick={() => setOpen('delete')} /></Section>
-      <Section title={t('about')}><a href={publicUrl().replace(/index\.html$/, '') + 'download.html'} target="_blank" rel="noreferrer"><span>{t('downloadApps')}</span><ChevronRight size={18} /></a><div className="toggle"><span>{t('version')}</span><small>{__APP_VERSION__}</small></div></Section>
-      {open === 'blocked' && <Blocked onClose={close} />}{open === 'password' && <Password onClose={close} />}{open === 'delete' && <Remove onClose={close} />}{open === 'rules' && <RulesSheet onClose={close} />}
+      <Section title={t('about')}><a href={publicUrl().replace(/index\.html$/, '') + 'download.html'} target="_blank" rel="noreferrer"><span>{t('downloadApps')}</span><ChevronRight size={18} /></a><Row label={t('history')} onClick={() => setOpen('history')} /><div className="toggle"><span>{t('version')}</span><small>{__APP_VERSION__}</small></div></Section>
+      {open === 'blocked' && <Blocked onClose={close} />}{open === 'password' && <Password onClose={close} />}{open === 'delete' && <Remove onClose={close} />}{open === 'rules' && <RulesSheet onClose={close} />}{open === 'history' && <History onClose={close} />}
     </div>
   );
 }
