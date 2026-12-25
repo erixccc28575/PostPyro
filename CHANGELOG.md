@@ -1,5 +1,9 @@
 # Zmeny
 
+## 1.0.4
+
+- Správa je chránená kódom, ktorý pozná iba majiteľ.
+
 ## 1.0.3
 
 - V Nastaveniach je história zmien.

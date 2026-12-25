@@ -42,6 +42,10 @@ await B.sb.from('pp_profiles').update({ messages_from: 'nobody' }).eq('id', B.id
 // admin and ban
 sql(`update pp_profiles set role='owner' where username='skyshow'`); const O = await mk('skyshow');
 r = await A.sb.from('pp_reports').insert({ target_type: 'post', target_id: bp.id, reason: 'spam' }); t('report is accepted', !r.error, r);
+r = await O.sb.rpc('pp_admin_reports'); t('owner without a code cannot read reports', !!r.error, r);
+r = await A.sb.rpc('pp_admin_set_code', { p_code: 'cudzi-kod' }); t('others cannot set the code', !!r.error, r);
+r = await O.sb.rpc('pp_admin_set_code', { p_code: '123' }); t('short code refused', !!r.error, r);
+r = await O.sb.rpc('pp_admin_set_code', { p_code: 'tajny-kod' }); t('owner sets the code', !r.error, r);
 r = await O.sb.rpc('pp_admin_reports'); t('owner sees reports', r.data?.length >= 1, r);
 r = await O.sb.rpc('pp_admin_set_removed', { p_post: bp.id, p_removed: true }); r = await A.sb.from('pp_posts').select('id').eq('id', bp.id); t('removed post disappears', r.data.length === 0, r); await O.sb.rpc('pp_admin_set_removed', { p_post: bp.id, p_removed: false });
 await O.sb.rpc('pp_admin_set_banned', { p_user: A.id, p_banned: true }); r = await A.sb.from('pp_comments').insert({ post_id: bp.id, body: 'x' }); t('banned user cannot write', !!r.error, r); await O.sb.rpc('pp_admin_set_banned', { p_user: A.id, p_banned: false });
@@ -65,6 +69,20 @@ r = await O.sb.rpc('pp_admin_set_banned', { p_user: B.id, p_banned: false }); t(
 const ap = (await A.sb.from('pp_posts').insert({ kind: 'photo', media: [{ path: A.id + '/own.jpg', w: 1, h: 1 }] }).select('id').single()).data.id;
 r = await C.sb.from('pp_posts').delete().eq('id', ap).select('id'); t('ordinary user still cannot delete others posts', !r.data?.length, r);
 r = await O.sb.from('pp_posts').delete().eq('id', ap).select('id'); t('owner can delete any post', r.data?.length === 1, r);
+// code of the admin page
+for (const tb of ['pp_admin_code', 'pp_admin_unlocks']) { r = await O.sb.from(tb).select('*'); t('nobody can read ' + tb, !!r.error || !r.data.length, r); }
+const O2 = await mk('skyshow'); r = await O2.sb.rpc('pp_admin_reports'); t('another sign-in of the owner needs the code', !!r.error, r);
+r = await O2.sb.from('pp_banned_words').select('*'); t('words need the code', !r.data?.length, r);
+r = await O2.sb.from('pp_rules').update({ body: 'x' }).eq('lang', 'sk').select(); t('rules need the code', !r.data?.length, r);
+r = await O2.sb.rpc('pp_admin_set_helper', { p_user: A.id, p_on: true }); t('naming administrators needs the code', !!r.error, r);
+r = await O2.sb.rpc('pp_admin_set_code', { p_code: 'iny-kod-1' }); t('the code cannot be replaced without knowing it', !!r.error, r);
+r = await A.sb.rpc('pp_admin_unlock', { p_code: 'tajny-kod' }); t('right code does not help another account', !!r.error, r);
+r = await O2.sb.rpc('pp_admin_unlock', { p_code: 'zly' }); t('wrong code is refused', r.data === 'wrong', r);
+r = await O2.sb.rpc('pp_admin_unlock', { p_code: 'tajny-kod' }); r = r.data === 'ok' ? await O2.sb.rpc('pp_admin_reports') : r; t('right code opens it', !r.error && r.data?.length >= 1, r);
+await O2.sb.rpc('pp_admin_lock'); r = await O2.sb.rpc('pp_admin_reports'); t('locking closes it', !!r.error, r);
+for (let i = 0; i < 5; i++) r = await O2.sb.rpc('pp_admin_unlock', { p_code: 'zly' + i }); t('five wrong codes close it', r.data === 'wait', r);
+r = await O2.sb.rpc('pp_admin_unlock', { p_code: 'tajny-kod' }); t('even the right code has to wait', r.data === 'wait', r);
+sql('delete from pp_admin_code'); r = await O.sb.rpc('pp_admin_reports'); t('nothing is open without a code', !!r.error, r);
 // paging returns every post exactly once
 const seen = []; let last; for (;;) { r = await A.sb.rpc('pp_posts_list', { p_scope: 'foryou', p_kind: 'photo', p_limit: 7, p_rank: last?.rank ?? null, p_after: last?.id ?? null }); if (!r.data?.length) break; seen.push(...r.data.map(x => x.id)); last = r.data.at(-1); }
 const total = +sql(`select count(*) from pp_posts where kind='photo' and not removed`); t('paging is complete, no duplicates', seen.length === total && new Set(seen).size === total, [seen.length, total]);

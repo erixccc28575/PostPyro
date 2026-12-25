@@ -1,5 +1,8 @@
 /** Update history shown in Settings, newest first. Each change is written in sk, cs, en, pl like the texts in i18n.ts. */
 export const HISTORY: { version: string; date: string; changes: [string, string, string, string][] }[] = [
+  { version: '1.0.4', date: '2026-12-25', changes: [
+    ['Lepšia ochrana stránky pre majiteľa.', 'Lepší ochrana stránky pro majitele.', 'Better protection of the owner page.', 'Lepsza ochrona strony właściciela.'],
+  ] },
   { version: '1.0.3', date: '2026-12-25', changes: [
     ['V Nastaveniach je história zmien.', 'V Nastavení je historie změn.', 'Settings now show the update history.', 'W Ustawieniach jest historia zmian.'],
   ] },
