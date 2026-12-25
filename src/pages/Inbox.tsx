@@ -5,7 +5,7 @@ import { ago, useT, type Key } from '../lib/i18n';
 import { useSettings } from '../lib/settings';
 import { back, go } from '../lib/router';
 import { toast } from '../lib/toast';
-import { Avatar, Confirm, Empty, Failed, IconBtn, PersonRow, Sheet, Spinner } from '../components/ui';
+import { Avatar, Confirm, Empty, Failed, IconBtn, OwnerBadge, PersonRow, Sheet, Spinner } from '../components/ui';
 import { ReportSheet } from '../components/PostParts';
 
 const EMOJI = '😀 😂 😍 🥰 😎 🤩 😮 😢 😅 🙌 👏 👍 👎 🙏 💪 👀 ❤️ 🧡 💛 🤍 🔥 ✨ 🎆 🎇 🎉 🌃 🌙 ⭐ 💥 💯'.split(' ');
@@ -39,7 +39,7 @@ function Chat({ id }: { id: string }) {
   const loadOlder = async () => { try { const m = await listMessages(id, list![0].created_at), h = box.current!.scrollHeight; stick.current = false; setOlder(m.length === 40); setList(l => merge(l!, m)); requestAnimationFrame(() => { box.current!.scrollTop += box.current!.scrollHeight - h; }); } catch (e) { fail(e); } };
   return (
     <div className="chat">
-      <header className="pagebar"><IconBtn icon={ChevronLeft} label={t('back')} className="chat-back" onClick={back} />{who && <button type="button" className="plain" onClick={() => go('/user/' + who.username)}><Avatar p={who} size={38} /><strong>{who.display_name}</strong></button>}<span className="grow" />{who && <IconBtn icon={Ellipsis} label={t('more')} onClick={() => setOpen('more')} />}</header>
+      <header className="pagebar"><IconBtn icon={ChevronLeft} label={t('back')} className="chat-back" onClick={back} />{who && <button type="button" className="plain" onClick={() => go('/user/' + who.username)}><Avatar p={who} size={38} /><strong>{who.display_name}<OwnerBadge id={who.id} /></strong></button>}<span className="grow" />{who && <IconBtn icon={Ellipsis} label={t('more')} onClick={() => setOpen('more')} />}</header>
       <div ref={box} className="msgs" onScroll={e => { const b = e.currentTarget; stick.current = b.scrollHeight - b.scrollTop - b.clientHeight < 80; }}>
         {err ? <Failed error={err} retry={() => void load()} /> : !list ? <Spinner /> : <>
           {older && <button type="button" className="btn ghost small" onClick={() => void loadOlder()}>{t('prev')}</button>}
@@ -70,7 +70,7 @@ export function Inbox({ id }: { id?: string }) {
     <div className={`page inbox ${id ? 'open' : ''}`}>
       <div className="convs scroll"><header className="pagebar"><h1>{t('inbox')}</h1><span className="grow" /><IconBtn icon={SquarePen} label={t('newMessage')} onClick={() => setFresh(true)} /></header>
         {!l ? (err ? <Failed error={err} retry={load} /> : <Spinner />) : l.length === 0 ? <Empty title={t('noMessages')} text={t('noMessagesHint')}><button type="button" className="btn solid" onClick={() => setFresh(true)}>{t('newMessage')}</button></Empty> :
-          l.map(c => <button type="button" key={c.other_id} className={`conv ${c.unread ? 'unread' : ''} ${c.other_id === id ? 'sel' : ''}`} onClick={() => go('/inbox/' + c.other_id)}><Avatar p={c} size={52} /><span><strong>{c.display_name}</strong><small>{c.mine && t('you') + ': '}{c.body || t('sharedPost')}</small></span><span className="conv-r"><small>{ago(c.created_at, lang)}</small>{c.unread > 0 && <em>{c.unread}</em>}</span></button>)}</div>
+          l.map(c => <button type="button" key={c.other_id} className={`conv ${c.unread ? 'unread' : ''} ${c.other_id === id ? 'sel' : ''}`} onClick={() => go('/inbox/' + c.other_id)}><Avatar p={c} size={52} /><span><strong>{c.display_name}<OwnerBadge id={c.other_id} /></strong><small>{c.mine && t('you') + ': '}{c.body || t('sharedPost')}</small></span><span className="conv-r"><small>{ago(c.created_at, lang)}</small>{c.unread > 0 && <em>{c.unread}</em>}</span></button>)}</div>
       {id ? <Chat key={id} id={id} /> : <div className="chat none"><Empty title={t('pickChat')} /></div>}
       {fresh && <NewMessage onClose={() => setFresh(false)} />}
     </div>

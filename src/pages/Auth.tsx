@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import { errorKey, loadMe, logout, recovering, sb, session } from '../lib/api';
 import { LANGS, useT, type Key, type Lang } from '../lib/i18n';
 import { setSetting, useSettings } from '../lib/settings';
 import { publicUrl } from '../lib/config';
-import { Show } from '../lib/fireworks';
 import { toast } from '../lib/toast';
 import { IconBtn, Logo } from '../components/ui';
+import { Fireworks } from '../components/Fireworks';
 import { RulesSheet } from '../components/Rules';
 
 function Field({ label, hint, ...p }: { label: string; hint?: string } & InputHTMLAttributes<HTMLInputElement>) {
@@ -31,12 +31,10 @@ function authError(e: unknown): Key {
 }
 
 export function Auth() {
-  const t = useT(), { lang, reduceMotion } = useSettings(), [view, setView] = useState<'welcome' | 'login' | 'register' | 'forgot' | 'sent' | 'confirm'>('welcome');
-  const cv = useRef<HTMLCanvasElement>(null);
-  useEffect(() => { if (reduceMotion) return; const s = new Show(cv.current!, { loop: true, maxY: 0.28 }); s.start(); return () => s.stop(); }, [reduceMotion]);
+  const t = useT(), { lang } = useSettings(), [view, setView] = useState<'welcome' | 'login' | 'register' | 'forgot' | 'sent' | 'confirm'>('welcome');
   return (
     <div className="auth">
-      <canvas ref={cv} aria-hidden="true" />
+      <Fireworks />
       <header>{view !== 'welcome' ? <IconBtn icon={ChevronLeft} label={t('back')} onClick={() => setView(view === 'forgot' ? 'login' : 'welcome')} /> : <span />}
         <select aria-label={t('language')} value={lang} onChange={e => setSetting('lang', e.target.value as Lang)}>{LANGS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></header>
       {view === 'welcome' && <div className="welcome"><Logo size={44} /><h1>{t('welcome')}</h1><p>{t('welcomeSub')}</p><button type="button" className="btn solid big" onClick={() => setView('register')}>{t('register')}</button><button type="button" className="btn ghost big" onClick={() => setView('login')}>{t('login')}</button></div>}
@@ -83,8 +81,20 @@ function RulesCheck({ on, set }: { on: boolean; set: (v: boolean) => void }) {
 }
 async function checkUsername(u: string): Promise<Key | null> {
   if (!usernameOk(u)) return 'e_username';
-  const { data, error } = await sb.rpc('pp_username_free', { p_username: u }); if (error) throw error;
-  return data ? null : 'e_taken';
+  const { data, error } = await sb.rpc('pp_username_state', { p_username: u }); if (error) throw error;
+  return data === 'free' ? null : data === 'taken' ? 'e_taken' : data === 'invalid' ? 'e_username' : 'e_nameBad';
+}
+/** Says while typing whether the name can be used. */
+function UsernameField({ value, onChange }: { value: string; onChange: (e: { target: { value: string } }) => void }) {
+  const t = useT(), name = value.trim(), [res, setRes] = useState<{ name: string; bad: Key | null } | null>(null);
+  useEffect(() => {
+    if (name.length < 3) return;
+    let live = true; const i = setTimeout(() => { checkUsername(name).then(bad => live && setRes({ name, bad }), console.error); }, 400);
+    return () => { live = false; clearTimeout(i); };
+  }, [name]);
+  const now = res?.name === name ? res : null;
+  return <div className="field"><Field label={t('username')} value={value} onChange={onChange} autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} aria-invalid={!!now?.bad} />
+    <small role="status" className={now ? (now.bad ? 'name-bad' : 'name-ok') : ''}>{now ? t(now.bad ?? 'nameFree') : ''}</small></div>;
 }
 function Register({ onConfirm, onLogin }: { onConfirm: () => void; onLogin: () => void }) {
   const t = useT(), [f, setF] = useState({ user: '', email: '', pw: '', pw2: '', birth: '' }), [rules, setRules] = useState(false);
@@ -103,7 +113,7 @@ function Register({ onConfirm, onLogin }: { onConfirm: () => void; onLogin: () =
     if (!data.session) onConfirm();
   };
   return <AuthForm title={t('register')} action={t('register')} run={run} foot={<div className="foot"><button type="button" className="link" onClick={onLogin}>{t('login')}</button></div>}>
-    <Field label={t('username')} value={f.user} onChange={on('user')} autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} />
+    <UsernameField value={f.user} onChange={on('user')} />
     <Field label={t('email')} type="email" value={f.email} onChange={on('email')} autoComplete="email" />
     <PasswordField label={t('password')} value={f.pw} onChange={on('pw')} autoComplete="new-password" />
     <PasswordField label={t('confirmPassword')} value={f.pw2} onChange={on('pw2')} autoComplete="new-password" />
@@ -132,5 +142,5 @@ export function FinishProfile() {
     await loadMe();
   };
   return <div className="auth"><AuthForm title={t('finishTitle')} action={t('continue')} run={run} foot={<div className="foot"><button type="button" className="link" onClick={() => void logout()}>{t('logout')}</button></div>}>
-    <Field label={t('username')} value={user} onChange={e => setUser(e.target.value)} autoCapitalize="none" maxLength={20} /><Field label={t('birthDate')} hint={t('birthHint')} type="date" value={birth} onChange={e => setBirth(e.target.value)} /><RulesCheck on={rules} set={setRules} /></AuthForm></div>;
+    <UsernameField value={user} onChange={e => setUser(e.target.value)} /><Field label={t('birthDate')} hint={t('birthHint')} type="date" value={birth} onChange={e => setBirth(e.target.value)} /><RulesCheck on={rules} set={setRules} /></AuthForm></div>;
 }

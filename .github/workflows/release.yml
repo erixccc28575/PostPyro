@@ -50,9 +50,9 @@ jobs:
         env:
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/postpyro.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: postpyro
         run: |
           echo "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          export ANDROID_KEY_ALIAS="$(keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD | grep PrivateKeyEntry | cut -d, -f1)"
           cd android && ./gradlew assembleRelease
           mkdir -p ../release && cp app/build/outputs/apk/release/app-release.apk ../release/PostPyro.apk
       - name: Test APK (no signing key set)

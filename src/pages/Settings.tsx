@@ -13,7 +13,7 @@ import { PasswordField } from './Auth';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => <section className="set"><h2>{title}</h2><div>{children}</div></section>;
 const Row = ({ label, onClick, red, value }: { label: string; onClick: () => void; red?: boolean; value?: string }) => <button type="button" className={red ? 'red' : ''} onClick={onClick}><span>{label}</span>{value ? <small>{value}</small> : <ChevronRight size={18} />}</button>;
-function Toggle({ k, label }: { k: 'introSound' | 'videoSound' | 'intro' | 'reduceMotion'; label: string }) {
+function Toggle({ k, label }: { k: 'introSound' | 'videoSound' | 'intro' | 'fireworks' | 'reduceMotion'; label: string }) {
   const s = useSettings();
   return <label className="toggle"><span>{label}</span><input type="checkbox" role="switch" checked={s[k]} onChange={e => { setSetting(k, e.target.checked as Settings[typeof k]); if (k === 'videoSound') muted.set(!e.target.checked); }} /></label>;
 }
@@ -39,7 +39,7 @@ export function SettingsPage() {
     <div className="page scroll narrow"><header className="pagebar"><IconBtn icon={ChevronLeft} label={t('back')} onClick={back} /><h1>{t('settings')}</h1></header>
       <Section title={t('appearance')}><Tabs label={t('appearance')} value={s.theme} onChange={v => setSetting('theme', v)} items={[['dark', t('dark')], ['light', t('light')]]} />
         <label className="toggle"><span>{t('language')}</span><select value={s.lang} onChange={e => setSetting('lang', e.target.value as Lang)}>{LANGS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label></Section>
-      <Section title={t('soundAnim')}><Toggle k="videoSound" label={t('videoSound')} /><Toggle k="introSound" label={t('effectSounds')} /><Toggle k="intro" label={t('introAnim')} /><Toggle k="reduceMotion" label={t('reduceMotion')} /></Section>
+      <Section title={t('soundAnim')}><Toggle k="videoSound" label={t('videoSound')} /><Toggle k="introSound" label={t('effectSounds')} /><Toggle k="intro" label={t('introAnim')} /><Toggle k="fireworks" label={t('fireworks')} /><Toggle k="reduceMotion" label={t('reduceMotion')} /></Section>
       <Section title={t('privacy')}><label className="toggle"><span>{t('whoMessages')}</span><select value={my.messages_from} onChange={e => void who(e.target.value as Profile['messages_from'])}>{(['everyone', 'following', 'nobody'] as const).map(k => <option key={k} value={k}>{t(`w_${k}`)}</option>)}</select></label><Row label={t('blockedUsers')} onClick={() => setOpen('blocked')} /><Row label={t('rules')} onClick={() => setOpen('rules')} /></Section>
       <Section title={t('account')}><div className="toggle"><span>{t('email')}</span><small>{session.get()?.user.email}</small></div><Row label={t('changePassword')} onClick={() => setOpen('password')} /><Row label={t('logout')} onClick={() => void logout()} /><Row red label={t('deleteAccount')} onClick={() => setOpen('delete')} /></Section>
       <Section title={t('about')}><a href={publicUrl().replace(/index\.html$/, '') + 'download.html'} target="_blank" rel="noreferrer"><span>{t('downloadApps')}</span><ChevronRight size={18} /></a><div className="toggle"><span>{t('version')}</span><small>{__APP_VERSION__}</small></div></Section>

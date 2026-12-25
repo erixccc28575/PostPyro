@@ -19,6 +19,9 @@ r = await B.sb.from('pp_messages').insert({ recipient_id: C.id, body: 'tajné' }
 r = await A.sb.from('pp_messages').select('*').eq('body', 'tajné'); t('third party cannot read messages', r.data.length === 0, r);
 r = await A.sb.rpc('pp_admin_reports'); t('reports are admin only', !!r.error, r);
 r = await A.sb.rpc('pp_admin_set_banned', { p_user: B.id, p_banned: true }); t('ban is admin only', !!r.error, r);
+r = await A.sb.rpc('pp_username_state', { p_username: 'NightSky' }); t('taken username is reported, any letter case', r.data === 'taken', r);
+const dup = createClient('http://127.0.0.1:24321', 'x', { auth: { persistSession: false } }); await dup.auth.signUp({ email: `dup${Date.now()}@test.example`, password: 'heslo-dup1' }); r = await dup.rpc('pp_create_profile', { p_username: 'NIGHTSKY', p_birth_date: '1990-01-01' }); t('second account cannot take the same name', /username_taken/.test(r.error?.message), r);
+r = await anon.rpc('pp_username_state', { p_username: 'volne_meno' }); t('guest can check a free username', r.data === 'free', r);
 r = await A.sb.from('pp_banned_words').insert({ word: 'ahoj' }); t('words are admin only', !!r.error, r);
 r = await A.sb.rpc('pp_notify', { target: B.id, actor: A.id, t: 'like', post: null, comment: null }); t('internal functions are closed', !!r.error, r);
 r = await A.sb.from('pp_likes').insert({ post_id: bp.id }); const c1 = (await A.sb.from('pp_posts').select('likes_count').eq('id', bp.id).single()).data.likes_count; await A.sb.from('pp_likes').delete().eq('post_id', bp.id).eq('user_id', A.id); const c2 = (await A.sb.from('pp_posts').select('likes_count').eq('id', bp.id).single()).data.likes_count; t('like counter follows likes', c1 === bp.likes_count + 1 && c2 === bp.likes_count, [bp.likes_count, c1, c2]);
@@ -42,6 +45,16 @@ r = await A.sb.from('pp_reports').insert({ target_type: 'post', target_id: bp.id
 r = await B.sb.rpc('pp_admin_reports'); t('admin sees reports', r.data?.length >= 1, r);
 r = await B.sb.rpc('pp_admin_set_removed', { p_post: bp.id, p_removed: true }); r = await A.sb.from('pp_posts').select('id').eq('id', bp.id); t('removed post disappears', r.data.length === 0, r); await B.sb.rpc('pp_admin_set_removed', { p_post: bp.id, p_removed: false });
 await B.sb.rpc('pp_admin_set_banned', { p_user: A.id, p_banned: true }); r = await A.sb.from('pp_comments').insert({ post_id: bp.id, body: 'x' }); t('banned user cannot write', !!r.error, r); await B.sb.rpc('pp_admin_set_banned', { p_user: A.id, p_banned: false });
+// owner
+sql(`update pp_profiles set role='owner' where username='skyshow'`); const O = await mk('skyshow');
+r = await A.sb.from('pp_profiles').update({ role: 'owner' }).eq('id', A.id).select(); t('cannot make self owner', !!r.error, r);
+r = await B.sb.rpc('pp_admin_set_banned', { p_user: O.id, p_banned: true }); t('administrator cannot ban the owner', !!r.error, r);
+r = await O.sb.rpc('pp_admin_set_banned', { p_user: B.id, p_banned: true }); t('owner can ban an administrator', !r.error, r);
+r = await B.sb.rpc('pp_admin_reports'); t('banned administrator loses rights', !!r.error, r);
+r = await O.sb.rpc('pp_admin_set_banned', { p_user: B.id, p_banned: false }); t('owner can remove a ban', !r.error, r);
+const ap = (await A.sb.from('pp_posts').insert({ kind: 'photo', media: [{ path: A.id + '/own.jpg', w: 1, h: 1 }] }).select('id').single()).data.id;
+r = await C.sb.from('pp_posts').delete().eq('id', ap).select('id'); t('ordinary user still cannot delete others posts', !r.data?.length, r);
+r = await O.sb.from('pp_posts').delete().eq('id', ap).select('id'); t('owner can delete any post', r.data?.length === 1, r);
 // paging returns every post exactly once
 const seen = []; let last; for (;;) { r = await A.sb.rpc('pp_posts_list', { p_scope: 'foryou', p_kind: 'photo', p_limit: 7, p_rank: last?.rank ?? null, p_after: last?.id ?? null }); if (!r.data?.length) break; seen.push(...r.data.map(x => x.id)); last = r.data.at(-1); }
 const total = +sql(`select count(*) from pp_posts where kind='photo' and not removed`); t('paging is complete, no duplicates', seen.length === total && new Set(seen).size === total, [seen.length, total]);

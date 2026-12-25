@@ -7,7 +7,7 @@ export class Show {
   private ctx: CanvasRenderingContext2D; private ps: P[] = []; private rs: Rocket[] = []; private raf = 0; private last = 0; private queue: number[] = [];
   private audio: AudioContext | null = null; private w = 0; private h = 0; private ro: ResizeObserver;
   private t = 0;
-  constructor(private cv: HTMLCanvasElement, private opts: { loop: boolean; at?: number[]; maxY?: number }) {
+  constructor(private cv: HTMLCanvasElement, private opts: { loop: boolean; at?: number[]; maxY?: number; gap?: number }) {
     this.ctx = cv.getContext('2d')!;
     this.ro = new ResizeObserver(() => this.size()); this.ro.observe(cv); this.size();
   }
@@ -34,7 +34,7 @@ export class Show {
   }
   private frame = (now: number) => {
     const dt = Math.min(0.04, (now - this.last) / 1000), x = this.ctx; this.last = now; this.t += dt;
-    if (this.opts.loop && this.queue.length === 0) this.queue.push(this.t + 0.9 + Math.random() * 1.6);
+    if (this.opts.loop && this.queue.length === 0) this.queue.push(this.t + (this.opts.gap ?? 0.9) * (1 + Math.random() * 1.8));
     while (this.queue.length && this.queue[0] <= this.t) { this.queue.shift(); this.launch(); }
     x.globalCompositeOperation = 'destination-out'; x.fillStyle = `rgba(0,0,0,${1 - Math.pow(0.0009, dt)})`; x.fillRect(0, 0, this.w, this.h);
     x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';

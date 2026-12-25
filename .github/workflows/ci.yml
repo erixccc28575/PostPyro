@@ -22,3 +22,14 @@ jobs:
           node tests/local/seed.mjs
           node tests/security.mjs
           for part in phone desktop account; do node tests/e2e.mjs $part; done
+  android-key:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env: { KEYSTORE: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}', ANDROID_KEYSTORE_PASSWORD: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' }
+    steps:
+      - name: The signing key in GitHub Secrets can be opened
+        run: |
+          if [ -z "$KEYSTORE$ANDROID_KEYSTORE_PASSWORD" ]; then echo "::warning::No Android signing key is set, releases will have no APK."; exit 0; fi
+          echo "$KEYSTORE" | base64 -d > key.pfx
+          keytool -list -keystore key.pfx -storepass:env ANDROID_KEYSTORE_PASSWORD | grep -c PrivateKeyEntry
+          echo "signing key ok"

@@ -1,9 +1,11 @@
 {
   "name": "postpyro",
   "productName": "PostPyro",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "description": "Social network for firework show photos and videos",
   "author": "PostPyro",
   "type": "module",
@@ -28,6 +30,7 @@
     "@supabase/supabase-js": "^2.121.0",
     "electron-updater": "^6.8.11",
     "lucide-react": "^1.96.0",
+    "mediabunny": "^1.66.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

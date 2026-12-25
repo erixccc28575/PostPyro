@@ -11,7 +11,7 @@ Sociálna sieť na zdieľanie fotografií a videí z ohňostrojových predstaven
 
 Poradie je dôležité.
 
-1. **Databáza.** Aplikácia je napojená na projekt Supabase `ssozwidlntwyjydcwzkd`, v ktorom je databáza už pripravená. Iba ak by ste zakladali ďalší projekt, spustite v jeho *SQL Editore* raz celý súbor `supabase/migrations/001_postpyro.sql` a zmeňte adresu a verejný kľúč v `src/lib/config.ts`.
+1. **Databáza.** Aplikácia je napojená na projekt Supabase `ssozwidlntwyjydcwzkd`, v ktorom je databáza už pripravená. Iba ak by ste zakladali ďalší projekt, spustite v jeho *SQL Editore* postupne súbory `001_postpyro.sql` a `002_owner.sql` z priečinka `supabase/migrations/` a zmeňte adresu a verejný kľúč v `src/lib/config.ts`.
 2. **Adresy.** *Authentication → URL Configuration*: ako *Site URL* aj medzi *Redirect URLs* pridajte `https://erixccc28575.github.io/PostPyro/`.
 3. **E-maily.** Vstavané odosielanie Supabase je určené len na skúšanie a má veľmi nízky limit. Na potvrdenie registrácie a obnovu hesla nastavte vlastný SMTP server v nastaveniach e-mailov v *Authentication*.
 4. **Web.** V GitHube *Settings → Pages → Source* zvoľte **GitHub Actions**. Urobte to ešte pred zlúčením do `main`, inak sa web zobrazí prázdny.
@@ -23,6 +23,12 @@ Poradie je dôležité.
 
 Bez kľúča sa zostaví iba skúšobné APK, ktoré sa nezverejní. Kľúč vytvorte raz a dobre zálohujte: bez neho sa nainštalovaná aplikácia nedá aktualizovať.
 
+Na Windowse otvorte PowerShell a spustite:
+
+    irm https://raw.githubusercontent.com/erixccc28575/PostPyro/main/scripts/android-key.ps1 | iex
+
+Skript vytvorí kľúč v priečinku *Dokumenty\PostPyro-kluc* a prevedie vás vložením do GitHubu. Na inom systéme:
+
     keytool -genkeypair -v -keystore postpyro.jks -alias postpyro -keyalg RSA -keysize 4096 -validity 10000
     base64 -w0 postpyro.jks
 
@@ -30,7 +36,7 @@ V GitHube *Settings → Secrets and variables → Actions* pridajte:
 
 | Názov | Hodnota |
 | --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | výstup druhého príkazu |
+| `ANDROID_KEYSTORE_BASE64` | kľúč prevedený na text (base64) |
 | `ANDROID_KEYSTORE_PASSWORD` | heslo kľúča |
 
 ## Nová verzia
