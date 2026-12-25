@@ -7,7 +7,7 @@ import { settings } from '../lib/settings';
 import { useT, type Key } from '../lib/i18n';
 import { go } from '../lib/router';
 import { Actions, Caption } from './PostParts';
-import { Avatar, Empty, Failed, FollowBtn, IconBtn, OwnerBadge, Spinner } from './ui';
+import { Avatar, Empty, Failed, FollowBtn, IconBtn, RoleBadge, Spinner } from './ui';
 
 export const muted = createStore(!settings.get().videoSound);
 
@@ -116,7 +116,7 @@ export function VideoFeed({ params, visible, reloadKey, empty }: { params: ListP
             <div className="stage">
               <Player post={p} state={i === at && visible && awake ? 'active' : i === at || i === at + 1 ? 'next' : i === at - 1 ? 'prev' : 'far'} />
               <div className="vinfo">
-                <div className="vauthor"><button type="button" className="plain" onClick={() => go('/user/' + p.username)}><Avatar p={p} size={36} /><strong>{p.username}<OwnerBadge id={p.author_id} /></strong></button><FollowBtn id={p.author_id} small /></div>
+                <div className="vauthor"><button type="button" className="plain" onClick={() => go('/user/' + p.username)}><Avatar p={p} size={36} /><strong>{p.username}<RoleBadge id={p.author_id} /></strong></button><FollowBtn id={p.author_id} small /></div>
                 {p.caption && <p><Caption text={p.caption} /></p>}
                 <small>{t(`c_${p.category}` as Key)}</small>
               </div>

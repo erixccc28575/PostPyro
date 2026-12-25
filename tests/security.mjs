@@ -40,17 +40,27 @@ r = await A.sb.from('pp_posts').select('id').eq('author_id', B.id); t('blocked u
 await B.sb.from('pp_blocks').delete().eq('blocked_id', A.id).eq('blocker_id', B.id);
 await B.sb.from('pp_profiles').update({ messages_from: 'nobody' }).eq('id', B.id); r = await A.sb.from('pp_messages').insert({ recipient_id: B.id, body: 'hej' }); t('messages can be switched off', !!r.error, r); await B.sb.from('pp_profiles').update({ messages_from: 'everyone' }).eq('id', B.id);
 // admin and ban
-sql(`update pp_profiles set role='admin' where username='nightsky'`);
-r = await A.sb.from('pp_reports').insert({ target_type: 'post', target_id: bp.id, reason: 'spam' }); t('report is accepted', !r.error, r);
-r = await B.sb.rpc('pp_admin_reports'); t('admin sees reports', r.data?.length >= 1, r);
-r = await B.sb.rpc('pp_admin_set_removed', { p_post: bp.id, p_removed: true }); r = await A.sb.from('pp_posts').select('id').eq('id', bp.id); t('removed post disappears', r.data.length === 0, r); await B.sb.rpc('pp_admin_set_removed', { p_post: bp.id, p_removed: false });
-await B.sb.rpc('pp_admin_set_banned', { p_user: A.id, p_banned: true }); r = await A.sb.from('pp_comments').insert({ post_id: bp.id, body: 'x' }); t('banned user cannot write', !!r.error, r); await B.sb.rpc('pp_admin_set_banned', { p_user: A.id, p_banned: false });
-// owner
 sql(`update pp_profiles set role='owner' where username='skyshow'`); const O = await mk('skyshow');
+r = await A.sb.from('pp_reports').insert({ target_type: 'post', target_id: bp.id, reason: 'spam' }); t('report is accepted', !r.error, r);
+r = await O.sb.rpc('pp_admin_reports'); t('owner sees reports', r.data?.length >= 1, r);
+r = await O.sb.rpc('pp_admin_set_removed', { p_post: bp.id, p_removed: true }); r = await A.sb.from('pp_posts').select('id').eq('id', bp.id); t('removed post disappears', r.data.length === 0, r); await O.sb.rpc('pp_admin_set_removed', { p_post: bp.id, p_removed: false });
+await O.sb.rpc('pp_admin_set_banned', { p_user: A.id, p_banned: true }); r = await A.sb.from('pp_comments').insert({ post_id: bp.id, body: 'x' }); t('banned user cannot write', !!r.error, r); await O.sb.rpc('pp_admin_set_banned', { p_user: A.id, p_banned: false });
+// owner and administrators, who can only report
+r = await A.sb.rpc('pp_admin_set_helper', { p_user: A.id, p_on: true }); t('cannot make self administrator', !!r.error, r);
+r = await O.sb.rpc('pp_admin_set_helper', { p_user: B.id, p_on: true }); t('owner can name an administrator', !r.error && sql(`select role from pp_profiles where id='${B.id}'`) === 'admin', r);
+r = await O.sb.rpc('pp_admin_set_helper', { p_user: O.id, p_on: false }); t('owner cannot lose the role by mistake', !!r.error, r);
+r = await B.sb.rpc('pp_admin_reports'); t('administrator cannot read reports', !!r.error, r);
+r = await B.sb.rpc('pp_admin_set_banned', { p_user: A.id, p_banned: true }); t('administrator cannot ban', !!r.error, r);
+r = await B.sb.rpc('pp_admin_set_helper', { p_user: A.id, p_on: true }); t('administrator cannot name others', !!r.error, r);
+const cp = (await B.sb.from('pp_posts').select('id').eq('author_id', C.id).limit(1)).data[0].id;
+r = await B.sb.from('pp_posts').delete().eq('id', cp).select('id'); t('administrator cannot delete posts', !r.data?.length, r);
+const told = async () => (await O.sb.from('pp_notifications').select('actor_id,post_id').eq('type', 'report')).data;
+t('report of an ordinary user does not notify', (await told()).length === 0);
+r = await B.sb.from('pp_reports').insert({ target_type: 'post', target_id: cp, reason: 'dangerous' }); let n = await told(); t('report of an administrator notifies the owner', !r.error && n.length === 1 && n[0].actor_id === B.id && n[0].post_id === cp, [r, n]);
+r = await B.sb.from('pp_reports').insert({ target_type: 'user', target_id: C.id, reason: 'spam' }); n = await told(); t('so does a report of a person', !r.error && n.length === 2, [r, n]);
+r = await O.sb.rpc('pp_admin_reports'); t('administrator reports come first', r.data?.[0].reporter_role === 'admin' && r.data[1].reporter_role === 'admin', r);
 r = await A.sb.from('pp_profiles').update({ role: 'owner' }).eq('id', A.id).select(); t('cannot make self owner', !!r.error, r);
-r = await B.sb.rpc('pp_admin_set_banned', { p_user: O.id, p_banned: true }); t('administrator cannot ban the owner', !!r.error, r);
 r = await O.sb.rpc('pp_admin_set_banned', { p_user: B.id, p_banned: true }); t('owner can ban an administrator', !r.error, r);
-r = await B.sb.rpc('pp_admin_reports'); t('banned administrator loses rights', !!r.error, r);
 r = await O.sb.rpc('pp_admin_set_banned', { p_user: B.id, p_banned: false }); t('owner can remove a ban', !r.error, r);
 const ap = (await A.sb.from('pp_posts').insert({ kind: 'photo', media: [{ path: A.id + '/own.jpg', w: 1, h: 1 }] }).select('id').single()).data.id;
 r = await C.sb.from('pp_posts').delete().eq('id', ap).select('id'); t('ordinary user still cannot delete others posts', !r.data?.length, r);

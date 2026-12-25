@@ -5,7 +5,7 @@ import { useT, type Key } from './lib/i18n';
 import { useSettings, settings } from './lib/settings';
 import { go, route, useRoute } from './lib/router';
 import { checkUpdates, update } from './lib/updates';
-import { Avatar, Empty, Failed, Logo, OwnerBadge, Sheet, Spinner, Toasts } from './components/ui';
+import { Avatar, Empty, Failed, Logo, RoleBadge, Sheet, Spinner, Toasts } from './components/ui';
 import { Intro } from './components/Intro';
 import { Auth, FinishProfile, NewPassword } from './pages/Auth';
 import { Home, reloadHome } from './pages/Home';
@@ -53,7 +53,7 @@ function Shell() {
     <div className={`shell ${home ? 'at-home' : ''} ${chat ? 'at-chat' : ''}`}>
       <nav className="side" aria-label="PostPyro"><button type="button" className="plain" onClick={press('/')} aria-label={t('home')}><Logo size={27} /></button>
         {nav.slice(0, 2).map(item)}{item(['/search', Search, 'search'])}{item(['/notifications', Bell, 'notifications', b.notifications])}{nav.slice(3).map(item)}{item(nav[2])}
-        <span className="grow" />{item(['/settings', Settings, 'settings'])}<button type="button" className="side-me" onClick={press('/profile')}><Avatar p={my} size={34} /><span>{my.username}<OwnerBadge id={my.id} /></span></button></nav>
+        <span className="grow" />{item(['/settings', Settings, 'settings'])}<button type="button" className="side-me" onClick={press('/profile')}><Avatar p={my} size={34} /><span>{my.username}<RoleBadge id={my.id} /></span></button></nav>
       <main>
         <UpdateBar />
         <div className="view" style={{ visibility: home ? 'visible' : 'hidden' }} inert={!home}><Home visible={home} /></div>
