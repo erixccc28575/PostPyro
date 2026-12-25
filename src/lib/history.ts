@@ -1,5 +1,10 @@
 /** Update history shown in Settings, newest first. Each change is written in sk, cs, en, pl like the texts in i18n.ts. */
 export const HISTORY: { version: string; date: string; changes: [string, string, string, string][] }[] = [
+  { version: '1.0.4', date: '2026-12-25', changes: [
+    ['Video sa dá pridať aj z iPhonu. Dlhé videá, aj 5-minútové, sa zmenšia v telefóne.', 'Video jde přidat i z iPhonu. Dlouhá videa, i 5minutová, se zmenší v telefonu.', 'You can post videos from an iPhone. Long videos, even 5 minutes, are shrunk on your phone.', 'Filmy można dodawać też z iPhone’a. Długie filmy, nawet 5-minutowe, zmniejszą się w telefonie.'],
+    ['Nahrávanie po výpadku siete pokračuje novým pokusom.', 'Nahrávání se po výpadku sítě zopakuje.', 'Uploads try again after the connection drops.', 'Po zerwaniu połączenia przesyłanie jest ponawiane.'],
+    ['Lepšia ochrana stránky pre majiteľa.', 'Lepší ochrana stránky pro majitele.', 'Better protection of the owner page.', 'Lepsza ochrona strony właściciela.'],
+  ] },
   { version: '1.0.3', date: '2026-12-25', changes: [
     ['V Nastaveniach je história zmien.', 'V Nastavení je historie změn.', 'Settings now show the update history.', 'W Ustawieniach jest historia zmian.'],
   ] },

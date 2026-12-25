@@ -17,7 +17,7 @@ docker run -d --name pp-auth --network host -e GOTRUE_API_HOST=127.0.0.1 -e PORT
   -e GOTRUE_RATE_LIMIT_EMAIL_SENT=1000 -e GOTRUE_SMTP_HOST=127.0.0.1 -e GOTRUE_SMTP_PORT=22500 -e GOTRUE_SMTP_ADMIN_EMAIL=a@b.test -e GOTRUE_SMTP_MAX_FREQUENCY=1s \
   supabase/gotrue:v2.177.0 >/dev/null
 until curl -sf http://127.0.0.1:29999/health >/dev/null; do sleep .5; done
-$P -f ../../supabase/migrations/001_postpyro.sql -f ../../supabase/migrations/002_owner.sql -f ../../supabase/migrations/003_admin_reporters.sql
+$P -f ../../supabase/migrations/001_postpyro.sql -f ../../supabase/migrations/002_owner.sql -f ../../supabase/migrations/003_admin_reporters.sql -f ../../supabase/migrations/004_admin_code.sql
 docker run -d --name pp-rest --network host -e PGRST_DB_URI=postgres://authenticator:postgres@127.0.0.1:25432/postgres -e PGRST_DB_SCHEMAS=public \
   -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET=$SECRET -e PGRST_SERVER_PORT=23000 postgrest/postgrest:v12.2.12 >/dev/null
 echo "local backend ready"

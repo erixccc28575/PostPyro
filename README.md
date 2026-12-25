@@ -11,13 +11,13 @@ Sociálna sieť na zdieľanie fotografií a videí z ohňostrojových predstaven
 
 Poradie je dôležité.
 
-1. **Databáza.** Aplikácia je napojená na projekt Supabase `ssozwidlntwyjydcwzkd`, v ktorom je databáza už pripravená. Iba ak by ste zakladali ďalší projekt, spustite v jeho *SQL Editore* postupne súbory `001_postpyro.sql`, `002_owner.sql` a `003_admin_reporters.sql` z priečinka `supabase/migrations/` a zmeňte adresu a verejný kľúč v `src/lib/config.ts`.
+1. **Databáza.** Aplikácia je napojená na projekt Supabase `ssozwidlntwyjydcwzkd`, v ktorom je databáza už pripravená. Iba ak by ste zakladali ďalší projekt, spustite v jeho *SQL Editore* postupne súbory `001_postpyro.sql`, `002_owner.sql`, `003_admin_reporters.sql` a `004_admin_code.sql` z priečinka `supabase/migrations/` a zmeňte adresu a verejný kľúč v `src/lib/config.ts`.
 2. **Adresy.** *Authentication → URL Configuration*: ako *Site URL* aj medzi *Redirect URLs* pridajte `https://erixccc28575.github.io/PostPyro/`.
 3. **E-maily.** Vstavané odosielanie Supabase je určené len na skúšanie a má veľmi nízky limit. Na potvrdenie registrácie a obnovu hesla nastavte vlastný SMTP server v nastaveniach e-mailov v *Authentication*.
 4. **Web.** V GitHube *Settings → Pages → Source* zvoľte **GitHub Actions**. Urobte to ešte pred zlúčením do `main`, inak sa web zobrazí prázdny.
 5. **Správca.** Zaregistrujte sa v aplikácii a v *SQL Editore* spustite:
    `update pp_profiles set role = 'owner' where username = 'vase_meno';`
-   Správa je na adrese `…/PostPyro/admin.html`; v ponuke aplikácie na ňu nie je odkaz. Otvorí ju iba majiteľ (Owner). Rolu Admin tam dáva kamarátom: môžu iba nahlasovať a ich nahlásenia mu prídu ako upozornenie.
+   Správa je na adrese `…/PostPyro/admin.html`; v ponuke aplikácie na ňu nie je odkaz. Otvorí ju iba majiteľ (Owner) po zadaní kódu, ktorý si pri prvom otvorení sám nastaví. Zabudnutý kód zruší príkaz `delete from pp_admin_code;` v *SQL Editore*, potom sa nastaví nový. Rolu Admin tam dáva kamarátom: môžu iba nahlasovať a ich nahlásenia mu prídu ako upozornenie.
 
 ## Podpis Android aplikácie
 

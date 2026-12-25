@@ -1,12 +1,12 @@
 // Separate page for administrators. The database refuses every action here to anyone else.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles';
 import { errorKey, fail, isOwner, loadMe, logout, me, mediaUrl, ok, sb, session, type Media, type Profile } from './lib/api';
 import { LANGS, useT, type Key } from './lib/i18n';
 import { toast } from './lib/toast';
 import { Empty, Failed, Logo, Spinner, Tabs, Toasts } from './components/ui';
-import { Auth } from './pages/Auth';
+import { Auth, PasswordField } from './pages/Auth';
 
 interface Report { id: string; target_type: string; target_id: string; reason: string; status: string; created_at: string; reporter: string; reporter_role: string; owner_id: string | null; owner: string | null; content: string | null; media: Media[] | null; removed: boolean }
 function useLoad<T>(f: () => PromiseLike<T>) { const [d, setD] = useState<T | null>(null), [err, setErr] = useState<Key | null>(null); const load = () => { setErr(null); f().then(setD, e => { console.error(e); setErr(errorKey(e)); }); }; useEffect(load, []); return { d, err, load }; }
@@ -41,13 +41,41 @@ function RulesAdmin() {
   const cur = text ?? d.find(r => r.lang === lang)?.body ?? '';
   return <div className="form"><Tabs label="Jazyk" value={lang} onChange={v => { if (text === null || confirm('Zahodiť neuložené zmeny?')) { setLang(v); setText(null); } }} items={LANGS} /><textarea className="input" rows={18} aria-label="Text pravidiel" value={cur} onChange={e => setText(e.target.value)} /><p className="muted">Riadok napísaný veľkými písmenami sa zobrazí ako nadpis.</p><button type="button" className="btn solid" disabled={text === null} onClick={() => void run(sb.from('pp_rules').update({ body: cur, updated_at: new Date().toISOString() }).eq('lang', lang), () => { setText(null); load(); })}>Uložiť</button></div>;
 }
+const CODE_HOURS = 2; // the database closes the page after the same time
+function CodeForm({ title, text, action, again, send }: { title: string; text: string; action: string; again?: boolean; send: (code: string) => Promise<string | null> }) {
+  const [a, setA] = useState(''), [b, setB] = useState(''), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); if (busy) return;
+    if (again && a.length < 6) return setErr('Kód musí mať aspoň 6 znakov.');
+    if (again && a !== b) return setErr('Kódy sa nezhodujú.');
+    setBusy(true); const r = await send(a); setBusy(false); setErr(r); if (r) { setA(''); setB(''); }
+  };
+  return <form className="form adm-code" onSubmit={e => void submit(e)}><h1>{title}</h1><p className="muted">{text}</p>
+    <PasswordField label="Kód" value={a} onChange={e => setA(e.target.value)} autoComplete="off" autoFocus />
+    {again && <PasswordField label="Zopakujte kód" value={b} onChange={e => setB(e.target.value)} autoComplete="off" />}
+    {err && <p className="error" role="alert">{err}</p>}<button className="btn solid big" disabled={busy || !a}>{action}</button></form>;
+}
+const setCode = async (code: string) => { const { error } = await sb.rpc('pp_admin_set_code', { p_code: code }); if (!error) return null; console.error(error); return error.message.includes('bad_code') ? 'Kód musí mať 6 až 72 znakov.' : 'Kód sa nepodarilo uložiť. Skúste to znova.'; };
+/** Asks for the code each time the page is opened. */
+function Gate({ onOpen }: { onOpen: () => void }) {
+  const { d: has, err, load } = useLoad(async () => { await ok(sb.rpc('pp_admin_lock')); return { code: await ok(sb.rpc('pp_admin_has_code')) as boolean }; });
+  if (err) return <Failed error={err} retry={load} />; if (!has) return <Spinner />;
+  if (!has.code) return <CodeForm again title="Nastavte si kód" text="Bez tohto kódu sa Správa neotvorí ani z vášho účtu. Nikomu ho nehovorte a zapíšte si ho na bezpečné miesto." action="Uložiť kód" send={async c => { const e = await setCode(c); if (!e) onOpen(); return e; }} />;
+  return <CodeForm title="Zadajte kód" text="Správa je chránená kódom, ktorý poznáte iba vy." action="Otvoriť" send={async c => {
+    const { data, error } = await sb.rpc('pp_admin_unlock', { p_code: c });
+    if (error) { console.error(error); return 'Nepodarilo sa overiť kód. Skúste to znova.'; }
+    if (data === 'ok') { onOpen(); return null; }
+    return data === 'wait' ? 'Príliš veľa pokusov. Skúste to o 15 minút.' : 'Nesprávny kód.';
+  }} />;
+}
 function Admin() {
-  const s = session.use(), my = me.use(), [tab, setTab] = useState<'reports' | 'users' | 'words' | 'rules'>('reports'), [err, setErr] = useState<Key | null>(null), id = s?.user.id;
+  const s = session.use(), my = me.use(), [tab, setTab] = useState<'reports' | 'users' | 'words' | 'rules' | 'code'>('reports'), [open, setOpen] = useState(false), [err, setErr] = useState<Key | null>(null), id = s?.user.id;
   const load = () => { setErr(null); loadMe().catch(e => setErr(errorKey(e))); };
-  useEffect(() => { if (id) load(); }, [id]);
+  useEffect(() => { setOpen(false); if (id) load(); }, [id]);
+  useEffect(() => { if (!open) return; const i = setTimeout(() => setOpen(false), CODE_HOURS * 3600e3); return () => clearTimeout(i); }, [open]);
   if (s === undefined) return <Spinner />; if (!s) return <Auth />;
   if (err) return <Failed error={err} retry={load} />; if (my === undefined) return <Spinner />;
   if (!my || !isOwner(my) || my.banned) return <div className="full"><Empty title="Na túto stránku nemáte oprávnenie."><button type="button" className="btn ghost" onClick={() => void logout()}>Odhlásiť sa</button></Empty></div>;
-  return <div className="adm scroll"><header><Logo size={24} /><strong>Správa</strong><span className="grow" /><button type="button" className="link" onClick={() => void logout()}>Odhlásiť sa</button></header><Tabs label="Správa" value={tab} onChange={setTab} items={[['reports', 'Nahlásenia'], ['users', 'Používatelia'], ['words', 'Zakázané slová'], ['rules', 'Pravidlá']]} />{tab === 'reports' ? <Reports /> : tab === 'users' ? <UsersAdmin /> : tab === 'words' ? <Words /> : <RulesAdmin />}</div>;
+  return <div className="adm scroll"><header><Logo size={24} /><strong>Správa</strong><span className="grow" />{open && <button type="button" className="link" onClick={() => setOpen(false)}>Zamknúť</button>}<button type="button" className="link" onClick={() => void logout()}>Odhlásiť sa</button></header>{!open ? <Gate onOpen={() => setOpen(true)} /> : <><Tabs label="Správa" value={tab} onChange={setTab} items={[['reports', 'Nahlásenia'], ['users', 'Používatelia'], ['words', 'Zakázané slová'], ['rules', 'Pravidlá'], ['code', 'Kód']]} />{tab === 'reports' ? <Reports /> : tab === 'users' ? <UsersAdmin /> : tab === 'words' ? <Words /> : tab === 'rules' ? <RulesAdmin /> : <CodeForm key={String(open)} again title="Zmeniť kód" text="Starý kód prestane platiť a Správa sa všade inde zamkne." action="Zmeniť kód" send={async c => { const e = await setCode(c); if (!e) { toast('Kód je zmenený'); setTab('reports'); } return e; }} />}</>}</div>;
 }
 createRoot(document.getElementById('root')!).render(<><Admin /><Toasts /></>);

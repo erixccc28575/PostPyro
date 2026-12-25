@@ -212,6 +212,24 @@ async function putFile(blob: Blob, ext: string, type: string) {
   await ok(sb.storage.from(BUCKET).upload(path, blob, { contentType: type, cacheControl: '31536000' }));
   return path;
 }
+/** Large upload with real progress. A dropped mobile connection is tried again with the same name. */
+async function putVideo(blob: Blob, ext: string, type: string, progress: (f: number) => void) {
+  const path = `${uid()}/${crypto.randomUUID()}.${ext}`;
+  for (let i = 0; ; i++) {
+    const { data } = await sb.auth.getSession(), token = data.session?.access_token; if (!token) throw new Error('signed out');
+    const r = await new Promise<{ status: number; text: string }>(res => {
+      const x = new XMLHttpRequest(); x.open('POST', `${SUPABASE_URL}/storage/v1/object/${BUCKET}/${path}`);
+      for (const [k, v] of Object.entries({ authorization: `Bearer ${token}`, apikey: SUPABASE_KEY, 'content-type': type, 'cache-control': 'max-age=31536000', 'x-upsert': 'false' })) x.setRequestHeader(k, v);
+      x.upload.onprogress = e => { if (e.lengthComputable) progress(e.loaded / e.total); };
+      x.onload = () => res({ status: x.status, text: x.responseText }); x.onerror = x.onabort = () => res({ status: 0, text: '' });
+      x.send(blob);
+    });
+    if (r.status >= 200 && r.status < 300) return path;
+    if (i > 0 && /Duplicate|already exists/i.test(r.text)) return path; // the first try did arrive
+    if (i === 3 || (r.status >= 400 && r.status < 500)) throw r.status ? new Error(`upload ${r.status} ${r.text}`) : new TypeError('Failed to fetch');
+    await new Promise(z => setTimeout(z, 1500 * (i + 1)));
+  }
+}
 function draw(src: CanvasImageSource, w: number, h: number, max: number, square = false): Promise<{ blob: Blob; w: number; h: number }> {
   const side = Math.min(w, h), sw = square ? side : w, sh = square ? side : h, k = Math.min(1, max / Math.max(sw, sh));
   const c = document.createElement('canvas');
@@ -231,18 +249,26 @@ export async function readImage(file: Blob, max = 1920, square = false) {
 /** Reads size and a poster frame. Rejects when this device cannot decode the video. */
 export async function readVideo(file: File) {
   const url = URL.createObjectURL(file), v = document.createElement('video');
-  v.muted = true; v.playsInline = true; v.preload = 'auto';
+  v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto';
   const wait = (ev: string) => new Promise<void>((res, rej) => {
-    const t = setTimeout(() => rej(new Error('timeout')), 15000);
+    const t = setTimeout(() => rej(new Error('timeout')), 8000);
     v.addEventListener(ev, () => { clearTimeout(t); res(); }, { once: true });
     v.addEventListener('error', () => { clearTimeout(t); rej(new Error('decode')); }, { once: true });
   });
   try {
-    const ready = wait('loadeddata'); v.src = url; await ready;
+    const ready = wait('loadeddata'); v.src = url;
+    v.play().then(() => v.pause(), () => { }); // iPhones load no picture before the video plays
+    await ready; v.pause();
     const seek = wait('seeked'); v.currentTime = Math.min(1, (Number.isFinite(v.duration) ? v.duration : 2) / 2); await seek;
     if (!v.videoWidth) throw new Error('decode');
     const p = await draw(v, v.videoWidth, v.videoHeight, 960);
     return { poster: p.blob, w: v.videoWidth, h: v.videoHeight };
+  } catch (e) {
+    if ((e as Error).message !== 'timeout') throw e;
+    const f = await (await import('./video')).grabFrame(file); if (!f) throw e;
+    let pic = f.canvas;
+    if (!pic) { const c = document.createElement('canvas'); c.width = f.w; c.height = f.h; c.getContext('2d')!.fillRect(0, 0, f.w, f.h); pic = c; }
+    return { poster: (await draw(pic, f.w, f.h, 960)).blob, w: f.w, h: f.h };
   } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
 }
 export type Draft = { kind: 'photo'; photos: { blob: Blob; w: number; h: number }[] } | { kind: 'video'; file: File; poster: Blob; w: number; h: number };
@@ -251,9 +277,9 @@ export async function publish(d: Draft, caption: string, category: string, progr
   try {
     if (d.kind === 'video') {
       const webm = d.file.type === 'video/webm' || /\.webm$/i.test(d.file.name), mov = d.file.type === 'video/quicktime' || /\.mov$/i.test(d.file.name);
-      const poster = await putFile(d.poster, 'jpg', 'image/jpeg'); progress(0.15);
+      const poster = await putFile(d.poster, 'jpg', 'image/jpeg'); progress(0.1);
       const m: Media = { path: '', poster, w: d.w, h: d.h }; media.push(m);
-      m.path = await putFile(d.file, webm ? 'webm' : mov ? 'mov' : 'mp4', webm ? 'video/webm' : mov ? 'video/quicktime' : 'video/mp4');
+      m.path = await putVideo(d.file, webm ? 'webm' : mov ? 'mov' : 'mp4', webm ? 'video/webm' : mov ? 'video/quicktime' : 'video/mp4', f => progress(0.1 + f * 0.85));
     } else {
       for (const [i, p] of d.photos.entries()) { media.push({ path: await putFile(p.blob, 'jpg', 'image/jpeg'), w: p.w, h: p.h }); progress((i + 1) / (d.photos.length + 1)); }
     }
