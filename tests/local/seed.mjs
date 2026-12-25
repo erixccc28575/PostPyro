@@ -1,0 +1,23 @@
+// Test accounts and drawn placeholder media for the local backend only. Never used in the app.
+import { createClient } from '@supabase/supabase-js'; import { execFileSync } from 'node:child_process'; import { createRequire } from 'node:module'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pp-')), URL_ = 'http://127.0.0.1:24321';
+const b = await chromium.launch(), p = await b.newPage();
+const shot = (w, h, seed) => p.evaluate(([w, h, seed]) => { let s = seed * 7919 + 1; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#070a18'); g.addColorStop(.75, '#1d1a38'); g.addColorStop(1, '#4a2a35'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'lighter'; const C = ['#ffb347', '#ff6a5a', '#8fb0ff', '#ffe9c0', '#c79bff']; for (let k = 0; k < 2 + seed % 3; k++) { const cx = w * (.2 + R() * .6), cy = h * (.15 + R() * .4), r = w * (.18 + R() * .22), col = C[(seed + k) % 5]; for (let i = 0; i < 90; i++) { const a = R() * 6.283, l = r * (.5 + R() * .5), ex = cx + Math.cos(a) * l, ey = cy + Math.sin(a) * l + l * l / h * .5; x.strokeStyle = col; x.globalAlpha = .55; x.lineWidth = w / 400; x.beginPath(); x.moveTo(cx + Math.cos(a) * l * .2, cy + Math.sin(a) * l * .2); x.quadraticCurveTo(cx + Math.cos(a) * l * .7, cy + Math.sin(a) * l * .65, ex, ey); x.stroke(); x.globalAlpha = 1; x.fillStyle = '#fff'; x.beginPath(); x.arc(ex, ey, w / 350, 0, 7); x.fill(); } } x.globalCompositeOperation = 'source-over'; x.fillStyle = '#05050a'; for (let i = 0; i < 14; i++) x.fillRect(i * w / 14, h * (.86 + R() * .08), w / 14 + 1, h); return c.toDataURL('image/jpeg', .85).split(',')[1]; }, [w, h, seed]).then(s => Buffer.from(s, 'base64'));
+const users = {};
+for (const [i, u] of ['skyshow', 'nightsky', 'aurora', 'iskra', 'pyrofan'].entries()) {
+  const sb = createClient(URL_, 'x', { auth: { persistSession: false } });
+  let r = await sb.auth.signUp({ email: u + '@test.example', password: 'heslo-' + u }); if (r.error) throw r.error;
+  r = await sb.rpc('pp_create_profile', { p_username: u, p_birth_date: '1995-05-0' + (i + 1) }); if (r.error) throw r.error;
+  users[u] = { sb, id: (await sb.auth.getUser()).data.user.id };
+}
+const names = Object.keys(users), put = async (u, buf, ext, type) => { const f = `${u.id}/${crypto.randomUUID()}.${ext}`; const { error } = await u.sb.storage.from('pp-media').upload(f, new Blob([buf], { type }), { contentType: type }); if (error) throw error; return f; };
+const add = async (u, row) => { const { data, error } = await u.sb.from('pp_posts').insert(row).select('id').single(); if (error) throw error; return data.id; };
+const clips = []; for (let i = 0; i < 4; i++) { fs.writeFileSync(`${tmp}/${i}.jpg`, await shot(540, 960, i + 40)); clips.push(new Promise(r => { execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-loop', '1', '-i', `${tmp}/${i}.jpg`, '-f', 'lavfi', '-i', 'sine=220', '-t', '3', '-r', '15', '-vf', "zoompan=z='1+on/300':d=1:s=360x640:fps=15", '-c:v', 'libvpx', '-b:v', '400k', '-deadline', 'realtime', '-cpu-used', '8', '-c:a', 'libvorbis', `${tmp}/${i}.webm`]); r([fs.readFileSync(`${tmp}/${i}.webm`), fs.readFileSync(`${tmp}/${i}.jpg`)]); })); }
+const CAP = ['Finále nad riekou #ohnostroj #pyro', 'Čistá mágia… #ohňostroj', 'Silvester z kopca #novyrok', 'Festival svetla #festival'];
+for (let i = 0; i < 12; i++) { const u = users[names[i % 4]], [v, j] = await clips[i % 4]; await add(u, { kind: 'video', caption: `${CAP[i % 4]} ${i}`, category: 'show', media: [{ path: await put(u, v, 'webm', 'video/webm'), poster: await put(u, j, 'jpg', 'image/jpeg'), w: 360, h: 640 }] }); }
+const SZ = [[600, 800], [800, 600], [600, 900], [700, 700]];
+for (let i = 0; i < 40; i++) { const u = users[names[i % 4]], [w, h] = SZ[i % 4], media = []; for (let k = 0; k < (i === 39 ? 3 : 1); k++) media.push({ path: await put(u, await shot(w, h, i * 3 + k), 'jpg', 'image/jpeg'), w, h }); await add(u, { kind: 'photo', caption: CAP[i % 4], category: i % 2 ? 'city' : 'festival', media }); }
+for (const u of names.slice(1, 4)) await users[u].sb.from('pp_follows').insert({ followee_id: users.skyshow.id });
+await users.skyshow.sb.from('pp_profiles').update({ bio: 'Milujem nočnú oblohu', display_name: 'Skyshow' }).eq('id', users.skyshow.id);
+await b.close(); fs.rmSync(tmp, { recursive: true }); console.log('seeded'); process.exit(0);

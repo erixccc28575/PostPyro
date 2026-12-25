@@ -1,0 +1,24 @@
+name: Test
+on: { pull_request: {}, push: { branches: [main] }, workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y ffmpeg
+      - run: npx vite build --outDir dist-test
+        env: { VITE_SUPABASE_URL: 'http://127.0.0.1:24321', VITE_SUPABASE_KEY: test }
+      - run: tests/local/up.sh
+      - run: |
+          node tests/local/gateway.mjs &
+          sleep 2
+          node tests/local/seed.mjs
+          node tests/security.mjs
+          for part in phone desktop account; do node tests/e2e.mjs $part; done
