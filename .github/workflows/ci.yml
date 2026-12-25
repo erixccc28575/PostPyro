@@ -14,7 +14,7 @@ jobs:
       - run: npm i --no-save playwright && npx playwright install --with-deps chromium
       - run: sudo apt-get install -y ffmpeg
       - run: npx vite build --outDir dist-test
-        env: { VITE_SUPABASE_URL: 'http://127.0.0.1:54321', VITE_SUPABASE_KEY: test }
+        env: { VITE_SUPABASE_URL: 'http://127.0.0.1:24321', VITE_SUPABASE_KEY: test }
       - run: tests/local/up.sh
       - run: |
           node tests/local/gateway.mjs &

@@ -1,9 +1,9 @@
 // Tries to break the database rules as an ordinary user. Needs tests/local/up.sh, gateway and seed.
 import { createClient } from '@supabase/supabase-js'; import { execFileSync } from 'node:child_process';
-const mk = async n => { const sb = createClient('http://127.0.0.1:54321', 'x', { auth: { persistSession: false } }); const { data, error } = await sb.auth.signInWithPassword({ email: n + '@test.example', password: 'heslo-' + n }); if (error) throw error; return { sb, id: data.user.id }; };
+const mk = async n => { const sb = createClient('http://127.0.0.1:24321', 'x', { auth: { persistSession: false } }); const { data, error } = await sb.auth.signInWithPassword({ email: n + '@test.example', password: 'heslo-' + n }); if (error) throw error; return { sb, id: data.user.id }; };
 let bad = 0; const t = (name, pass, extra) => { if (!pass) bad++; console.log(pass ? 'ok  ' : 'FAIL', name, pass ? '' : JSON.stringify(extra)); };
-const sql = q => execFileSync('psql', ['-h', '127.0.0.1', '-p', '55432', '-U', 'postgres', '-Atc', q], { env: { ...process.env, PGPASSWORD: 'postgres' } }).toString().trim();
-const anon = createClient('http://127.0.0.1:54321', 'x', { auth: { persistSession: false } });
+const sql = q => execFileSync('psql', ['-h', '127.0.0.1', '-p', '25432', '-U', 'postgres', '-Atc', q], { env: { ...process.env, PGPASSWORD: 'postgres' } }).toString().trim();
+const anon = createClient('http://127.0.0.1:24321', 'x', { auth: { persistSession: false } });
 const [A, B, C] = await Promise.all(['pyrofan', 'nightsky', 'aurora'].map(mk)); let r;
 for (const tb of ['pp_profiles', 'pp_posts', 'pp_messages', 'pp_private', 'pp_login_attempts']) { r = await anon.from(tb).select('*'); t('guest cannot read ' + tb, !!r.error || !r.data.length, r); }
 r = await A.sb.from('pp_private').select('*'); t('birth dates unreadable', !!r.error, r);
@@ -28,7 +28,7 @@ r = await A.sb.rpc('pp_username_free', { p_username: 'kokot99' }); t('bad userna
 r = await anon.rpc('pp_login_email', { p_username: 'nightsky', p_password: 'zle' }); t('wrong password reveals nothing', r.data === null, r);
 r = await anon.rpc('pp_login_email', { p_username: 'nightsky', p_password: 'heslo-nightsky' }); t('username login works', r.data === 'nightsky@test.example', r);
 for (let i = 0; i < 11; i++) r = await anon.rpc('pp_login_email', { p_username: 'iskra', p_password: 'zle' + i }); t('guessing is throttled', r.data === 'rate_limited', r);
-const kid = createClient('http://127.0.0.1:54321', 'x', { auth: { persistSession: false } }); await kid.auth.signUp({ email: `kid${Date.now()}@test.example`, password: 'heslo-kid1' }); r = await kid.rpc('pp_create_profile', { p_username: 'kid1', p_birth_date: new Date(Date.now() - 15 * 365 * 864e5).toISOString().slice(0, 10) }); t('under 16 refused by the server', r.error?.message === 'too_young', r);
+const kid = createClient('http://127.0.0.1:24321', 'x', { auth: { persistSession: false } }); await kid.auth.signUp({ email: `kid${Date.now()}@test.example`, password: 'heslo-kid1' }); r = await kid.rpc('pp_create_profile', { p_username: 'kid1', p_birth_date: new Date(Date.now() - 15 * 365 * 864e5).toISOString().slice(0, 10) }); t('under 16 refused by the server', r.error?.message === 'too_young', r);
 r = await kid.from('pp_posts').select('id'); t('account without profile sees nothing', !r.data?.length, r);
 // blocking
 await B.sb.from('pp_blocks').insert({ blocked_id: A.id });
@@ -46,7 +46,7 @@ await B.sb.rpc('pp_admin_set_banned', { p_user: A.id, p_banned: true }); r = awa
 const seen = []; let last; for (;;) { r = await A.sb.rpc('pp_posts_list', { p_scope: 'foryou', p_kind: 'photo', p_limit: 7, p_rank: last?.rank ?? null, p_after: last?.id ?? null }); if (!r.data?.length) break; seen.push(...r.data.map(x => x.id)); last = r.data.at(-1); }
 const total = +sql(`select count(*) from pp_posts where kind='photo' and not removed`); t('paging is complete, no duplicates', seen.length === total && new Set(seen).size === total, [seen.length, total]);
 // account deletion
-const D = createClient('http://127.0.0.1:54321', 'x', { auth: { persistSession: false } }), dn = 'del' + Date.now() % 1e6; const did = (await D.auth.signUp({ email: dn + '@test.example', password: 'heslo-del1' })).data.user.id; await D.rpc('pp_create_profile', { p_username: dn, p_birth_date: '1990-01-01' });
+const D = createClient('http://127.0.0.1:24321', 'x', { auth: { persistSession: false } }), dn = 'del' + Date.now() % 1e6; const did = (await D.auth.signUp({ email: dn + '@test.example', password: 'heslo-del1' })).data.user.id; await D.rpc('pp_create_profile', { p_username: dn, p_birth_date: '1990-01-01' });
 await D.from('pp_likes').insert({ post_id: bp.id }); await D.from('pp_comments').insert({ post_id: bp.id, body: 'ahoj' }); await D.from('pp_follows').insert({ followee_id: B.id }); await D.from('pp_messages').insert({ recipient_id: B.id, body: 'ahoj' });
 const own = (await D.from('pp_posts').insert({ kind: 'photo', media: [{ path: did + '/a.jpg', w: 1, h: 1 }] }).select('id').single()).data.id; await A.sb.from('pp_likes').insert({ post_id: own }); await A.sb.from('pp_comments').insert({ post_id: own, body: 'pekné' });
 r = await D.rpc('pp_delete_account'); t('account can be deleted', !r.error && sql(`select count(*) from auth.users where id='${did}'`) === '0', r);

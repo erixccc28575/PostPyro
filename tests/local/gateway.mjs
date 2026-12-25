@@ -17,9 +17,9 @@ http.createServer(async (q, r) => {
   const u = new URL(q.url, 'http://x'); const json = (s, o) => { r.writeHead(s, { ...cors, 'content-type': 'application/json' }); r.end(JSON.stringify(o)); };
   if (q.method === 'OPTIONS') { r.writeHead(200, cors); return r.end(); }
   if (u.pathname === '/mail') return json(200, mails);
-  const up = u.pathname.startsWith('/auth/v1') ? [59999, u.pathname.slice(8)] : u.pathname.startsWith('/rest/v1') ? [53000, u.pathname.slice(8)] : null;
+  const up = u.pathname.startsWith('/auth/v1') ? [29999, u.pathname.slice(8)] : u.pathname.startsWith('/rest/v1') ? [23000, u.pathname.slice(8)] : null;
   if (up) {
-    const h = { ...q.headers }; delete h.host; delete h.origin; if (up[0] === 53000 && !sub(q)) delete h.authorization;
+    const h = { ...q.headers }; delete h.host; delete h.origin; if (up[0] === 23000 && !sub(q)) delete h.authorization;
     const p = http.request({ host: '127.0.0.1', port: up[0], path: up[1] + u.search, method: q.method, headers: h }, x => { const o = { ...x.headers, ...cors }; r.writeHead(x.statusCode, o); x.pipe(r); });
     p.on('error', () => json(502, {})); return q.pipe(p);
   }
@@ -37,11 +37,11 @@ http.createServer(async (q, r) => {
     const [data, type] = filePart(q, b); files.set(key, { data, type }); return json(200, { Key: 'pp-media/' + key, Id: key });
   }
   json(404, {});
-}).listen(54321);
+}).listen(24321);
 http.createServer((q, r) => {
   let p = new URL(q.url, 'http://x').pathname; if (p.endsWith('/')) p += 'index.html'; const f = path.join(dist, path.normalize(p));
   if (!f.startsWith(dist) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 }).listen(4173);
-net.createServer(s => { let data = false, buf = ''; s.on('error', () => {}); s.write('220 test\r\n'); s.on('data', d => { for (const l of d.toString().split('\r\n')) { if (data) { if (l === '.') { data = false; mails.push(buf); buf = ''; s.write('250 ok\r\n'); } else buf += l + '\n'; } else if (/^(EHLO|HELO|MAIL|RCPT|RSET)/i.test(l)) s.write('250 ok\r\n'); else if (/^DATA/i.test(l)) { data = true; s.write('354 go\r\n'); } else if (/^QUIT/i.test(l)) { s.write('221 bye\r\n'); s.end(); } } }); }).listen(52500);
+net.createServer(s => { let data = false, buf = ''; s.on('error', () => {}); s.write('220 test\r\n'); s.on('data', d => { for (const l of d.toString().split('\r\n')) { if (data) { if (l === '.') { data = false; mails.push(buf); buf = ''; s.write('250 ok\r\n'); } else buf += l + '\n'; } else if (/^(EHLO|HELO|MAIL|RCPT|RSET)/i.test(l)) s.write('250 ok\r\n'); else if (/^DATA/i.test(l)) { data = true; s.write('354 go\r\n'); } else if (/^QUIT/i.test(l)) { s.write('221 bye\r\n'); s.end(); } } }); }).listen(22500);
 console.log('gateway ready');
